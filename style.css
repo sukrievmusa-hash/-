@@ -489,7 +489,7 @@ button.primary,button.ghost,button.danger,.filebtn{border-radius:8px}
 .dl-perk .pc button:disabled{opacity:.3}
 .dl-perk .pc span{letter-spacing:2px;color:#ffd24a}
 .dl-join{display:flex;gap:8px}.dl-join input{flex:1}
-.dl-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dl-opts{display:grid;gap:12px}.dl-oh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.dl-rng{width:100%;accent-color:#ffd24a;padding:0!important}.dl-fins{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.dl-fins button{padding:10px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#e8ecf8;font:inherit;font-size:13px}.dl-fins button.on{border-color:#ffd24a;background:rgba(255,210,74,.15)}
 .dl-note{font-size:13px;color:#ffd24a}
 .dl-link code{display:block;word-break:break-all;font-size:12px;padding:10px;border-radius:12px;background:rgba(255,255,255,.06)}
 .dl-teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}

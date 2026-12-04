@@ -14,8 +14,9 @@
   const FIGH = [['bull', 'Бык'], ['golem', 'Голем'], ['scorpion', 'Скорпион'], ['dragon', 'Дракон'], ['serpent', 'Змей']];
   const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
   /* настройки боя (выбирает хозяин комнаты, у всех одинаковые) */
-  const POW = [[0.3, 'Очень слабо'], [0.5, 'Слабо'], [0.75, 'Средне'], [1, 'Сильно']]; // множитель толчка
-  const TIMES = [2, 3, 4, 5, 7, 10]; // минут на бой, потом решает положение быков
+  const PW_MIN = 10, PW_MAX = 150; // сила удара в процентах (100 — как было раньше)
+  const FINS = [['crush', 'Раздавить на части'], ['boom', 'Взрыв'], ['ko', 'Просто упадёт'], ['none', 'Без гибели']]; // как гибнет проигравший
+  const TL_MIN = 1, TL_MAX = 15; // минут на бой, потом решает положение быков
   const MAXP = 4;
   const COOP_N = 25; // вопросов на человека в совместном бою с боссом
 
@@ -25,9 +26,10 @@
   if (!P.av) P.av = rnd(AVS);
   if (!FIGH.some((f) => f[0] === P.fk)) P.fk = 'bull';
   if (!P.col) P.col = rnd(COLS)[1];
-  if (!POW.some((x) => x[0] === P.pw)) P.pw = 0.5;
-  if (!TIMES.includes(P.tl)) P.tl = 5;
-  let pw = P.pw, tl = P.tl; // текущие настройки комнаты
+  if (!(P.pw >= PW_MIN && P.pw <= PW_MAX)) P.pw = 50; // проценты
+  if (!(P.tl >= TL_MIN && P.tl <= TL_MAX)) P.tl = 5;
+  if (!FINS.some((x) => x[0] === P.fs)) P.fs = 'crush';
+  let pw = P.pw, tl = P.tl, fs = P.fs; // текущие настройки комнаты
   const myId = Math.random().toString(36).slice(2, 8);
   const mine = () => ({ id: myId, name: P.name.slice(0, 12), av: P.av, col: P.col, fk: P.fk });
 
@@ -125,7 +127,7 @@
     const cnt = [0, 0]; all.forEach((x) => { if (teamOf[x.id] != null) cnt[teamOf[x.id]]++; });
     all.forEach((x) => { if (teamOf[x.id] == null) { teamOf[x.id] = cnt[0] <= cnt[1] ? 0 : 1; cnt[teamOf[x.id]]++; } out.push(Object.assign({}, x, { team: mode === 'coop' ? 0 : teamOf[x.id] })); });
     const same = JSON.stringify(out) === JSON.stringify(list); list = out;
-    send({ t: 'room', sec, list, mode, pw, tl });
+    send({ t: 'room', sec, list, mode, pw, tl, fs });
     if (!same || force) renderRoom();
   }
 
@@ -139,9 +141,9 @@
   }
 
   /* ---------- бой ---------- */
-  function setOpts(m) { if (POW.some((x) => x[0] === m.pw)) pw = m.pw; if (TIMES.includes(m.tl)) tl = m.tl; }
+  function setOpts(m) { if (m.pw >= PW_MIN && m.pw <= PW_MAX) pw = m.pw; if (m.tl >= TL_MIN && m.tl <= TL_MAX) tl = m.tl; if (FINS.some((x) => x[0] === m.fs)) fs = m.fs; }
   function calc(right, crit) { // сила толчка одинакова у всех: решают только знания и скорость ответа
-    const f = match.fac * match.pw;
+    const f = match.fac * match.pw / 100;
     return right ? (crit ? 0.3 : 0.2) * f : -0.14 * f;
   }
   function beginMatch(l, s) {
@@ -161,7 +163,7 @@
       me: meE, mates, foes, myTeam: meE.team, rcol: foes[0].col === meE.col ? COLS.find((c) => c[1] !== meE.col)[1] : foes[0].col, calc,
       send: (o) => send(o), localEnd: (won) => endMatch(won ? meE.team : 1 - meE.team, null, true)
     };
-    match = { D, myTeam: meE.team, fac, pw, lim: tl * 60, ended: false, seen: {}, left: {}, t0: Date.now(), list: l };
+    D.fin = fs; match = { D, myTeam: meE.team, fac, pw, lim: tl * 60, ended: false, seen: {}, left: {}, t0: Date.now(), list: l };
     l.forEach((x) => { match.seen[x.id] = Date.now(); });
     clearTimers(); hideLobby();
     launch(q, { practice: false, extra: false, scope: sc, size: q.length, hearts: 99, arena: { sec: s, duel: D } });
@@ -257,26 +259,32 @@
     preview(cv);
   }
 
-  function optsUI(c, edit) { // «Сила удара» и «Время боя»
+  let dragging = false; // пока тянешь ползунок, комнату не перерисовываем
+  const finName = () => FINS.find((x) => x[0] === fs)[1].toLowerCase();
+  function optsUI(c, edit) { // сила удара, время боя, гибель проигравшего
     if (mode === 'coop') return;
-    if (!edit) { c.append(el('div', 'muted small', `Сила удара: ${POW.find((x) => x[0] === pw)[1].toLowerCase()} · время боя: ${tl} мин`)); return; }
-    const w = el('div', 'dl-opts');
-    const mk = (label, items, cur, on) => {
-      const b = el('div'); const s = el('select');
-      items.forEach(([v, n]) => { const o = el('option', '', n); o.value = v; if (v === cur) o.selected = true; s.append(o); });
-      s.onchange = () => { on(+s.value); P.pw = pw; P.tl = tl; save(); if (isHost && room) rebuild(true); };
-      b.append(el('label', 'muted small', label), s); w.append(b);
+    if (!edit) { c.append(el('div', 'muted small', `Сила удара: ${pw}% · время боя: ${tl} мин · гибель: ${finName()}`)); return; }
+    const w = el('div', 'dl-opts'), upd = () => { P.pw = pw; P.tl = tl; P.fs = fs; save(); if (isHost && room) rebuild(true); };
+    const slider = (label, min, max, step, cur, fmt, on) => {
+      const b = el('div', 'dl-opt'), v = el('b', 'dl-val', fmt(cur)), r = el('input'); r.type = 'range'; r.className = 'dl-rng';
+      r.min = min; r.max = max; r.step = step; r.value = cur;
+      r.onpointerdown = () => { dragging = true; };
+      r.oninput = () => { on(+r.value); v.textContent = fmt(+r.value); };
+      r.onchange = () => { dragging = false; on(+r.value); upd(); renderRoom(); };
+      const h = el('div', 'dl-oh'); h.append(el('span', 'muted small', label), v); b.append(h, r); w.append(b);
     };
-    mk('Сила удара', POW, pw, (v) => { pw = v; });
-    mk('Время боя', TIMES.map((m) => [m, m + ' мин']), tl, (v) => { tl = v; });
-    c.append(w);
+    slider('Сила удара', PW_MIN, PW_MAX, 5, pw, (x) => x + '%' + (x === 100 ? ' (как раньше)' : ''), (x) => { pw = x; });
+    slider('Время боя', TL_MIN, TL_MAX, 1, tl, (x) => x + ' мин', (x) => { tl = x; });
+    const fb = el('div', 'dl-opt'); fb.append(el('div', 'muted small', 'Гибель проигравшего'));
+    const row = el('div', 'dl-fins'); FINS.forEach(([v, n]) => { const x = el('button', v === fs ? 'on' : '', n); x.onclick = () => { fs = v; upd(); renderRoom(); }; row.append(x); });
+    fb.append(row); w.append(fb); c.append(w);
   }
 
   function renderRoom() {
     const c = $('#dlRoom'); if (box.hidden || !c) return;
     setHead();
     const keep = c.querySelector('input.dl-code'), typing = keep && document.activeElement === keep;
-    if (typing) return;
+    if (typing || dragging) return;
     c.innerHTML = '';
     if (!room) {
       c.append(el('h3', '', 'Бой'));
@@ -284,7 +292,7 @@
       sel.onchange = () => { sec = +sel.value; };
       const mk = el('button', 'primary', 'Создать бой и позвать друга');
       mk.onclick = () => { sec = +sel.value; connect(rc(), true); renderRoom(); };
-      pw = P.pw; tl = P.tl;
+      pw = P.pw; tl = P.tl; fs = P.fs;
       c.append(el('label', 'muted small', 'Тема боя'), sel); optsUI(c, true); c.append(mk);
       const j = el('div', 'dl-join'); const code = el('input', 'dl-code'); code.placeholder = 'Ссылка или код друга';
       const jb = el('button', 'ghost', 'Войти');
@@ -318,7 +326,7 @@
       const sel = el('select'); secs().forEach((k) => { const o = el('option', '', secTitle(k)); o.value = k; if (k === sec) o.selected = true; sel.append(o); });
       sel.onchange = () => { sec = +sel.value; rebuild(true); };
       const go = el('button', 'primary', ok ? (mode === 'coop' ? 'В БОЙ ВМЕСТЕ' : 'НАЧАТЬ БОЙ') : mode === 'coop' ? 'Ждём друга…' : 'Ждём соперника…'); go.disabled = !ok;
-      go.onclick = () => { const l = list.slice(); [0, 250, 600].forEach((d) => setTimeout(() => send({ t: 'start', list: l, sec, mode, pw, tl }), d)); beginMatch(l, sec); };
+      go.onclick = () => { const l = list.slice(); [0, 250, 600].forEach((d) => setTimeout(() => send({ t: 'start', list: l, sec, mode, pw, tl, fs }), d)); beginMatch(l, sec); };
       c.append(el('label', 'muted small', 'Тема боя'), sel); optsUI(c, true); c.append(go);
       if (list.length < 2) c.append(el('div', 'muted small', 'Отправь ссылку другу: как только он зайдёт, он появится здесь.'));
     } else {

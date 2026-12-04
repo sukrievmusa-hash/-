@@ -266,10 +266,10 @@
   }
   /* ---------- финал: победитель давит проигравшего и разламывает на части ---------- */
   const eS = (x) => x * x * (3 - 2 * x);
-  function startFinale(loser) {
+  function startFinale(loser, style) {
     const cr = [];
     for (let i = 0; i < 7; i++) { let u = Math.random(), v = .15 + Math.random() * .7; const pts = [[u, v]]; for (let k = 0; k < 5; k++) { u = clamp(u + (Math.random() - .5) * .3, 0, 1); v = clamp(v + (Math.random() - .5) * .4, 0, 1); pts.push([u, v]); } cr.push(pts); }
-    F.fin = { loser, t0: performance.now(), pStart: F.p, pEnd: loser === 'boss' ? Math.max(F.p, .22) : Math.min(F.p, -.22), broken: false, tiles: null, cracks: cr, sx: 1, sy: 1, pivot: 0, c0: 0, tb: 0 };
+    F.fin = { loser, t0: performance.now(), pStart: F.p, pEnd: loser === 'boss' ? Math.max(F.p, .22) : Math.min(F.p, -.22), broken: false, tiles: null, cracks: cr, style: style || 'crush', sx: 1, sy: 1, pivot: 0, c0: 0, tb: 0 };
     F.kickM = F.kickB = 0;
   }
   function finaleFrame(base, d) {
@@ -277,12 +277,21 @@
     const pUse = fin.pStart + (fin.pEnd - fin.pStart) * eS(clamp(el / .45, 0, 1));
     const winnerHide = fin.loser, loserHide = fin.loser === 'boss' ? 'bull' : 'boss';
     const sqPivot = fin.pivot, sx = fin.sx;
+    if (fin.style === 'ko') { // просто падает: боец в позе нокаута, пыль и удар об пол
+      const e = eS(clamp(el / 1.1, 0, 1)), lx = fin.loser === 'boss' ? 'koB' : 'koM';
+      F.anc = Rig.draw(chx, Object.assign({}, base, { p: pUse, [lx]: e, kickM: 0, kickB: 0, stun: 0, introM: 0, introB: 0 }));
+      emitPlants(F.anc);
+      const lxp = F.anc[fin.loser === 'boss' ? 'boss' : 'bull'][0];
+      for (let i = every('kd', 16 * e, dt); i--;) burst(VX(lxp + (Math.random() - .5) * 120), VY(-4), { n: 1, kind: 'smoke', colors: ['rgba(200,190,170,.45)'], speed: 1.6, life: 40, grav: -.02, size: 4, dir: -Math.PI / 2, spread: 2.8 });
+      if (el > .9 && !fin.hit) { fin.hit = 1; SFX.crash(); vib([60, 30, 80]); anim(stage, 'shake big', 500); burst(VX(lxp), VY(-10), { n: 40, speed: 8, size: 3 }); }
+      return;
+    }
     if (!fin.broken) {
       const flick = Math.sin(el * 55) > 0 ? .5 : 0;
       offX.setTransform(1, 0, 0, 1, 0, 0); offX.clearRect(0, 0, offC.width, offC.height); offX.setTransform(d * SCL, 0, 0, d * SCL, 0, d * FLR);
       const lr = Rig.draw(offX, Object.assign({}, base, { p: pUse, hide: loserHide, introM: 0, introB: 0, kickM: 0, kickB: 0, flashM: flick, flashB: flick, stun: 0 }));
       fin.c0 = lr.contact[0]; fin.pivot = fin.loser === 'boss' ? lr.bossRear[0] + 24 : lr.bullRear[0] - 20;
-      const e = eS(clamp(el / 1.3, 0, 1)); fin.sx = 1 - .6 * e; fin.sy = 1 + .28 * (1 - fin.sx); fin.e = e;
+      const e = fin.style === 'crush' ? eS(clamp(el / 1.3, 0, 1)) : 0; fin.sx = fin.style === 'crush' ? 1 - .6 * e : 1; fin.sy = 1 + .28 * (1 - fin.sx); fin.e = e;
     }
     const front = fin.pivot + (fin.c0 - fin.pivot) * fin.sx, shift = front - fin.c0;
     F.anc = Rig.draw(chx, Object.assign({}, base, { p: pUse, hide: winnerHide, introM: shift, introB: fin.loser === 'bull' ? shift : 0 }));
@@ -307,7 +316,7 @@
       for (let i = every('fb', 4, dt); i--;) { const gx = rx(), gy = ry(); burst(gx, gy, { n: 8, colors: ['#fff6c2', '#ff8a1e'], speed: 8, life: 14, size: 2.6 }); }
       for (let i = every('sn', 5, dt); i--;) { SFX.creak(); vib(15); }
       for (let i = every('sk', 3.5, dt); i--;) anim(stage, 'shake', 220);
-      if (el >= 1.35) doBreak(d);
+      if (el >= (fin.style === 'boom' ? 0.4 : 1.35)) doBreak(d);
     } else drawTiles(d, dt);
   }
   function doBreak(d) {
@@ -560,7 +569,8 @@
     if (won === null) { banner('НИЧЬЯ', 'go', 1600); setTimeout(go, 2200); return; }
     if (won) g.xp += 25;
     if (why === 'left') { banner('СОПЕРНИК ВЫШЕЛ', 'win', 1500); setTimeout(go, 2000); return; }
-    setTimeout(() => { if (F) { anim(won ? me : bossEl, 'shove', 520); startFinale(won ? 'boss' : 'bull'); SFX.grind && SFX.grind(); } }, 250);
+    const fst = (F.duel && F.duel.fin) || 'crush';
+    setTimeout(() => { if (F) { anim(won ? me : bossEl, 'shove', 520); if (fst !== 'none') { startFinale(won ? 'boss' : 'bull', fst); SFX.grind && SFX.grind(); } } }, 250);
     setTimeout(() => { if (F) { banner(won ? 'ПОБЕДА!' : 'ПОРАЖЕНИЕ', won ? 'win' : 'lose', 1600); won ? SFX.win() : SFX.lose(); vib([40, 30, 40, 30, 120]); } }, 1950);
     setTimeout(go, 4300);
   }
