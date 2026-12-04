@@ -13,7 +13,9 @@
   const COLS = [['Синий', '#2f7dff'], ['Красный', '#e5483c'], ['Зелёный', '#2fbf6a'], ['Фиолет', '#9b5cff'], ['Оранж', '#ff8a1e'], ['Золото', '#f2b705'], ['Розовый', '#ff5fa8'], ['Бирюза', '#19c6c0']];
   const FIGH = [['bull', 'Бык'], ['golem', 'Голем'], ['scorpion', 'Скорпион'], ['dragon', 'Дракон'], ['serpent', 'Змей']];
   const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
-  const LIMIT = 240; // секунд на бой, потом решает положение быков
+  /* настройки боя (выбирает хозяин комнаты, у всех одинаковые) */
+  const POW = [[0.3, 'Очень слабо'], [0.5, 'Слабо'], [0.75, 'Средне'], [1, 'Сильно']]; // множитель толчка
+  const TIMES = [2, 3, 4, 5, 7, 10]; // минут на бой, потом решает положение быков
   const MAXP = 4;
   const COOP_N = 25; // вопросов на человека в совместном бою с боссом
 
@@ -23,6 +25,9 @@
   if (!P.av) P.av = rnd(AVS);
   if (!FIGH.some((f) => f[0] === P.fk)) P.fk = 'bull';
   if (!P.col) P.col = rnd(COLS)[1];
+  if (!POW.some((x) => x[0] === P.pw)) P.pw = 0.5;
+  if (!TIMES.includes(P.tl)) P.tl = 5;
+  let pw = P.pw, tl = P.tl; // текущие настройки комнаты
   const myId = Math.random().toString(36).slice(2, 8);
   const mine = () => ({ id: myId, name: P.name.slice(0, 12), av: P.av, col: P.col, fk: P.fk });
 
@@ -120,22 +125,23 @@
     const cnt = [0, 0]; all.forEach((x) => { if (teamOf[x.id] != null) cnt[teamOf[x.id]]++; });
     all.forEach((x) => { if (teamOf[x.id] == null) { teamOf[x.id] = cnt[0] <= cnt[1] ? 0 : 1; cnt[teamOf[x.id]]++; } out.push(Object.assign({}, x, { team: mode === 'coop' ? 0 : teamOf[x.id] })); });
     const same = JSON.stringify(out) === JSON.stringify(list); list = out;
-    send({ t: 'room', sec, list, mode });
+    send({ t: 'room', sec, list, mode, pw, tl });
     if (!same || force) renderRoom();
   }
 
   function onMsg(m) {
     if (!m || m.id === myId) return;
     if (m.t === 'hello' && isHost) { peers[m.id] = { p: m.p, seen: Date.now() }; rebuild(); }
-    else if (m.t === 'room' && !isHost) { hostSeen = Date.now(); list = m.list || []; sec = m.sec || sec; mode = m.mode === 'coop' ? 'coop' : 'duel'; renderRoom(); }
+    else if (m.t === 'room' && !isHost) { hostSeen = Date.now(); list = m.list || []; sec = m.sec || sec; setOpts(m); mode = m.mode === 'coop' ? 'coop' : 'duel'; renderRoom(); }
     else if (m.t === 'team' && isHost) { teamOf[m.id] = m.team; rebuild(true); }
-    else if (m.t === 'start' && !match) { mode = m.mode === 'coop' ? 'coop' : 'duel'; beginMatch(m.list, m.sec); }
+    else if (m.t === 'start' && !match) { setOpts(m); mode = m.mode === 'coop' ? 'coop' : 'duel'; beginMatch(m.list, m.sec); }
     else if (match) inMatch(m);
   }
 
   /* ---------- бой ---------- */
+  function setOpts(m) { if (POW.some((x) => x[0] === m.pw)) pw = m.pw; if (TIMES.includes(m.tl)) tl = m.tl; }
   function calc(right, crit) { // сила толчка одинакова у всех: решают только знания и скорость ответа
-    const f = match.fac;
+    const f = match.fac * match.pw;
     return right ? (crit ? 0.3 : 0.2) * f : -0.14 * f;
   }
   function beginMatch(l, s) {
@@ -155,7 +161,7 @@
       me: meE, mates, foes, myTeam: meE.team, rcol: foes[0].col === meE.col ? COLS.find((c) => c[1] !== meE.col)[1] : foes[0].col, calc,
       send: (o) => send(o), localEnd: (won) => endMatch(won ? meE.team : 1 - meE.team, null, true)
     };
-    match = { D, myTeam: meE.team, fac, ended: false, seen: {}, left: {}, t0: Date.now(), list: l };
+    match = { D, myTeam: meE.team, fac, pw, lim: tl * 60, ended: false, seen: {}, left: {}, t0: Date.now(), list: l };
     l.forEach((x) => { match.seen[x.id] = Date.now(); });
     clearTimers(); hideLobby();
     launch(q, { practice: false, extra: false, scope: sc, size: q.length, hearts: 99, arena: { sec: s, duel: D } });
@@ -178,7 +184,7 @@
   }
   function tick() {
     if (!match || match.ended) return;
-    const left = Math.max(0, LIMIT - Math.floor((Date.now() - match.t0) / 1000));
+    const left = Math.max(0, match.lim - Math.floor((Date.now() - match.t0) / 1000));
     const v = $('#game .avs'); if (v) v.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
     const now = Date.now();
     Object.keys(match.seen).forEach((id) => { if (id !== myId && !match.left[id] && now - match.seen[id] > 12000) gone(id); });
@@ -214,7 +220,7 @@
   /* ---------- экран «Дуэль» ---------- */
   const box = el('div', 'overlay dlobby'); box.id = 'duelLobby'; box.hidden = true;
   box.innerHTML = `<div class="hubbox"><div class="gtop"><button class="x" id="dlClose" aria-label="Закрыть">✕</button><h2>ДУЭЛЬ</h2></div>
-    <div class="muted small hubnote">Бык против быка. Прокачки нет: решают только знания. У каждого свои карточки: верный ответ толкает быка соперника, быстрый — сильнее, ошибка откатывает твоего. Кто первым вдавит соперника в стену, тот выиграл. Можно 2 на 2: позови друзей по ссылке.</div>
+    <div class="muted small hubnote">Бык против быка. Прокачки нет: решают только знания. У каждого свои карточки: верный ответ толкает быка соперника, быстрый — сильнее, ошибка откатывает твоего. Силу удара и время боя выбирает тот, кто создал комнату. Кто первым вдавит соперника в стену, тот выиграл. Можно 2 на 2: позови друзей по ссылке.</div>
     <div class="dl-card" id="dlProf"></div>
     <div class="dl-card" id="dlRoom"></div></div>`;
   document.body.append(box);
@@ -251,6 +257,21 @@
     preview(cv);
   }
 
+  function optsUI(c, edit) { // «Сила удара» и «Время боя»
+    if (mode === 'coop') return;
+    if (!edit) { c.append(el('div', 'muted small', `Сила удара: ${POW.find((x) => x[0] === pw)[1].toLowerCase()} · время боя: ${tl} мин`)); return; }
+    const w = el('div', 'dl-opts');
+    const mk = (label, items, cur, on) => {
+      const b = el('div'); const s = el('select');
+      items.forEach(([v, n]) => { const o = el('option', '', n); o.value = v; if (v === cur) o.selected = true; s.append(o); });
+      s.onchange = () => { on(+s.value); P.pw = pw; P.tl = tl; save(); if (isHost && room) rebuild(true); };
+      b.append(el('label', 'muted small', label), s); w.append(b);
+    };
+    mk('Сила удара', POW, pw, (v) => { pw = v; });
+    mk('Время боя', TIMES.map((m) => [m, m + ' мин']), tl, (v) => { tl = v; });
+    c.append(w);
+  }
+
   function renderRoom() {
     const c = $('#dlRoom'); if (box.hidden || !c) return;
     setHead();
@@ -263,7 +284,8 @@
       sel.onchange = () => { sec = +sel.value; };
       const mk = el('button', 'primary', 'Создать бой и позвать друга');
       mk.onclick = () => { sec = +sel.value; connect(rc(), true); renderRoom(); };
-      c.append(el('label', 'muted small', 'Тема боя'), sel, mk);
+      pw = P.pw; tl = P.tl;
+      c.append(el('label', 'muted small', 'Тема боя'), sel); optsUI(c, true); c.append(mk);
       const j = el('div', 'dl-join'); const code = el('input', 'dl-code'); code.placeholder = 'Ссылка или код друга';
       const jb = el('button', 'ghost', 'Войти');
       jb.onclick = () => { const m = /duel=([a-z0-9]+)/i.exec(code.value) || /^\s*([a-z0-9]{4,10})\s*$/i.exec(code.value); if (m) { connect(m[1].toLowerCase(), false); renderRoom(); } else code.focus(); };
@@ -296,10 +318,11 @@
       const sel = el('select'); secs().forEach((k) => { const o = el('option', '', secTitle(k)); o.value = k; if (k === sec) o.selected = true; sel.append(o); });
       sel.onchange = () => { sec = +sel.value; rebuild(true); };
       const go = el('button', 'primary', ok ? (mode === 'coop' ? 'В БОЙ ВМЕСТЕ' : 'НАЧАТЬ БОЙ') : mode === 'coop' ? 'Ждём друга…' : 'Ждём соперника…'); go.disabled = !ok;
-      go.onclick = () => { const l = list.slice(); [0, 250, 600].forEach((d) => setTimeout(() => send({ t: 'start', list: l, sec, mode }), d)); beginMatch(l, sec); };
-      c.append(el('label', 'muted small', 'Тема боя'), sel, go);
+      go.onclick = () => { const l = list.slice(); [0, 250, 600].forEach((d) => setTimeout(() => send({ t: 'start', list: l, sec, mode, pw, tl }), d)); beginMatch(l, sec); };
+      c.append(el('label', 'muted small', 'Тема боя'), sel); optsUI(c, true); c.append(go);
       if (list.length < 2) c.append(el('div', 'muted small', 'Отправь ссылку другу: как только он зайдёт, он появится здесь.'));
     } else {
+      if (hostSeen) optsUI(c, false);
       c.append(el('div', 'dl-note', hostSeen && Date.now() - hostSeen < 6000 ? `Тема: ${secTitle(sec)}. Ждём, пока хозяин начнёт бой` : netState === 'ready' && Date.now() - (hostSeen || 0) > 7000 ? 'Хозяин комнаты не отвечает. Проверь ссылку: он должен держать страницу открытой.' : 'Ищу комнату…'));
     }
     const lv = el('button', 'ghost', 'Выйти из комнаты'); lv.onclick = leave; c.append(lv);
