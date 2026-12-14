@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тренажёр к тесту · Математика</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1f6f5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#f6f1e7;--card:#fffdf8;--ink:#2b2620;--mute:#7a7064;--line:#e4dccd;--acc:#1f6f5c;--acc2:#e9f3ef;--bad:#b4442f;--bad2:#fbeae6;--warn:#b7791f;--e:#3c8d5a;--m:#c08a1e;--h:#b4442f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:16px 14px 80px}
+h1{font-size:22px;margin:8px 0 4px}
+.sub{color:var(--mute);font-size:14px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+.btn{display:inline-block;border:0;border-radius:10px;padding:12px 16px;font-size:16px;font-weight:600;cursor:pointer;background:var(--acc);color:#fff}
+.btn.sec{background:#fff;color:var(--acc);border:1.5px solid var(--acc)}
+.btn.small{padding:8px 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tab{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff;text-align:center;cursor:pointer;font-weight:600;font-size:14px}
+.tab.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:18px}
+.timer.low{color:var(--bad)}
+.bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:20px;color:#fff}
+.d-e{background:var(--e)}.d-m{background:var(--m)}.d-h{background:var(--h)}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;background:var(--acc2);color:var(--acc);font-weight:600}
+.qtext{font-size:18px;font-weight:600;margin:10px 0 6px}
+.gl{font-size:13px;color:var(--mute);margin-bottom:10px}
+.gl b{color:var(--ink);font-weight:600}
+.opt{display:block;width:100%;text-align:left;padding:12px 14px;margin:8px 0;border:1.5px solid var(--line);border-radius:10px;background:#fff;font-size:16px;cursor:pointer;color:var(--ink)}
+.opt .l{font-weight:700;color:var(--mute);margin-right:8px}
+.opt.sel{border-color:var(--acc);background:var(--acc2)}
+.opt.ok{border-color:var(--e);background:#e8f5ec}
+.opt.no{border-color:var(--bad);background:var(--bad2)}
+.exp{border-left:4px solid var(--acc);background:var(--acc2);padding:10px 12px;border-radius:8px;margin-top:10px;font-size:15px}
+.exp.wrong{border-color:var(--bad);background:var(--bad2)}
+.exp ul{margin:6px 0;padding-left:20px}
+.nav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.nav span{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:1px solid var(--line);background:#fff;cursor:pointer}
+.nav span.cur{outline:2px solid var(--acc)}
+.nav span.ans{background:#ddd5c6}
+.nav span.ok{background:var(--e);color:#fff;border-color:var(--e)}
+.nav span.no{background:var(--bad);color:#fff;border-color:var(--bad)}
+.big{font-size:44px;font-weight:800}
+.goal{font-size:14px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td:last-child{white-space:nowrap;text-align:right}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.rule h3{margin:4px 0 6px;font-size:17px}
+.rule{font-size:15px}
+.rule ul{padding-left:20px;margin:4px 0}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0}
+summary{cursor:pointer;font-weight:700}
+.mist{border-top:1px solid var(--line);padding:10px 0}
+.mist .c{color:var(--e);font-weight:600}.mist .w{color:var(--bad);text-decoration:line-through}
+label.chk{display:flex;gap:8px;align-items:center;font-size:15px;margin:6px 0}
+.hide{display:none}
+select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px;max-width:100%}
+.subj{display:flex;gap:6px;margin:4px 0 10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px}
+.subj div{flex:1;text-align:center;padding:9px;border-radius:9px;font-weight:700;cursor:pointer;color:var(--mute)}
+.subj div.on{background:var(--ink);color:#fff}
+.fimg{display:inline-block;max-width:100%;background:currentColor;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat;margin:0 .05em}
+.qtext,.opt,.mist,.exp{overflow-x:auto}
+.rule table{margin:6px 0}
+.rule .f{font-family:"Times New Roman",serif;font-size:17px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Тренажёр к тесту · <span id="sName">Математика</span></h1>
+<div class="subj" id="subj"><div data-s="math" class="on">Математика</div><div data-s="phys">Физика</div></div>
+<div class="sub" id="sub"></div>
+
+<div class="card hide" id="inst" style="margin-top:0"><div class="row" style="justify-content:space-between"><span><b>Установить как приложение</b><br><span class="goal">Работает без интернета</span></span><button class="btn small" id="instBtn">Установить</button></div></div>
+<div class="card hide" id="ios" style="margin-top:0"><span class="goal">iPhone: Safari → «Поделиться» → «На экран Домой».</span></div>
+
+<div class="card hide" id="noBank"><b>Физика — скоро</b><p class="goal" style="margin-bottom:0">Вопросов по физике пока нет. Как только будет файл преподавателя, здесь появится такой же тренажёр: тест на 25 вопросов, зубрёжка, шпаргалки по темам и все вопросы.</p></div>
+
+<div id="main">
+<div class="tabs" id="tabs">
+ <div class="tab on" data-v="home">Тест</div>
+ <div class="tab" data-v="drill">Зубрёжка</div>
+ <div class="tab" data-v="rules">Шпаргалки</div>
+ <div class="tab" data-v="study">Все вопросы</div>
+</div>
+
+<!-- HOME -->
+<div id="v-home">
+ <div class="card">
+  <div class="row" style="justify-content:space-between">
+   <div><div class="goal">Цель</div><div style="font-size:26px;font-weight:800">60%+ <span style="font-size:14px;color:var(--mute);font-weight:500">по баллам</span></div></div>
+   <div style="text-align:right"><div class="goal">Последние результаты</div><div id="hist" style="font-weight:700">—</div></div>
+  </div>
+  <label class="chk"><input type="checkbox" id="instant" checked> Показывать ответ сразу (тренировка)</label>
+  <label class="chk"><input type="checkbox" id="weak" checked> Чаще давать темы, где я ошибаюсь</label>
+  <div class="row" style="margin-top:8px"><button class="btn" id="start">Начать тест · 25 вопросов</button></div>
+  <p class="goal" style="margin-bottom:0">Совет: сначала открой «Шпаргалки» по слабой теме, потом делай тест. Ошибки попадут в разбор в конце.</p>
+ </div>
+</div>
+
+<!-- QUIZ -->
+<div id="v-quiz" class="hide">
+ <div class="top">
+  <div class="row" style="justify-content:space-between">
+   <div><b id="qnum"></b> <span id="qbadge"></span> <span class="tag" id="qtag"></span></div>
+   <div class="timer" id="timer">30:00</div>
+  </div>
+  <div class="bar"><i id="prog" style="width:0"></i></div>
+ </div>
+ <div class="card">
+  <div class="qtext" id="qtext"></div>
+  <div id="opts"></div>
+  <div id="qexp"></div>
+ </div>
+ <div class="row" style="justify-content:space-between">
+  <button class="btn sec" id="prev">← Назад</button>
+  <button class="btn" id="next">Далее →</button>
+ </div>
+ <div class="nav" id="nav"></div>
+ <button class="btn sec small" id="finish">Завершить тест</button>
+</div>
+
+<!-- RESULT -->
+<div id="v-res" class="hide">
+ <div class="card" style="text-align:center">
+  <div class="goal">Результат (по баллам: ★1, ★★2, ★★★3)</div>
+  <div class="big" id="rpct"></div>
+  <div id="rtxt"></div>
+ </div>
+ <div class="card"><b>По сложности</b><table id="rdiff"></table></div>
+ <div class="card"><b>По темам</b> <span class="goal">(красные — повтори в «Шпаргалках»)</span><table id="rtop"></table></div>
+ <div class="card"><b>Разбор ошибок</b><div id="rmist"></div></div>
+ <div class="row"><button class="btn" id="again">Новый тест</button><button class="btn sec" id="home2">На главную</button></div>
+</div>
+
+<!-- DRILL -->
+<div id="v-drill" class="hide">
+ <div class="card">
+  <div class="row"><select id="dSet"></select><button class="btn sec small" id="dReset">Сбросить</button></div>
+  <div class="bar"><i id="dProg" style="width:0"></i></div>
+  <div class="goal" id="dStat"></div>
+ </div>
+ <div class="card" id="dCard"></div>
+ <div class="row" id="dBtns"></div>
+</div>
+<!-- RULES -->
+<div id="v-rules" class="hide"><div id="rules"></div></div>
+
+<!-- STUDY -->
+<div id="v-study" class="hide">
+ <div class="card row">
+  <select id="sTopic"></select>
+  <select id="sDiff"><option value="">Любая сложность</option><option value="e">Лёгкие</option><option value="m">Средние</option><option value="h">Сложные</option></select>
+ </div>
+ <div id="slist"></div>
+</div>
+</div>
+</div>
+<script src="../session1.js?v=2"></script>
+<script src="math.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
