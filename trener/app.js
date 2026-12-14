@@ -1,5 +1,5 @@
 /* Тренажёр к тесту: тот же движок, что у Қазақ тілі-1, для нескольких предметов (SUBJECTS из math.js, phys.js). */
-const ST={e:'★',m:'★★',h:'★★★'},WT={e:1,m:2,h:3},LET='ABCDE',NQ=25,MIN=30;
+const ST={e:'★',m:'★★',h:'★★★'},WT={e:1,m:2,h:3},LET='ABCDE',NQ=20,MIN=30;
 const $=id=>document.getElementById(id);
 let SK='math',SUB=null,BANK=[],TOPICS={},S=null,TI=null;
 const K=k=>'tr_'+SK+'_'+k;
@@ -26,7 +26,7 @@ function setSubject(k){
   $('noBank').classList.add('hide');$('main').classList.remove('hide');
   BANK=SUB.build();TOPICS=SUB.TOPICS;
   const c={e:0,m:0,h:0};BANK.forEach(q=>c[q.d]++);
-  $('sub').textContent=`Банк: ${BANK.length} ${SUB.src} — ★ ${c.e} · ★★ ${c.m} · ★★★ ${c.h}. Каждый тест — 25 случайных: 8 лёгких ★ · 8 средних ★★ · 9 сложных ★★★, ${MIN} минут. Оценка по баллам: ★ = 1, ★★ = 2, ★★★ = 3 (всего 51), проходной 60% ≈ 31 балл.`;
+  $('sub').textContent=`Банк: ${BANK.length} ${SUB.src} — ★ ${c.e} · ★★ ${c.m} · ★★★ ${c.h}. Каждый тест — 20 случайных: 6 лёгких ★ · 7 средних ★★ · 7 сложных ★★★, ${MIN} минут. Оценка по баллам: ★ = 1, ★★ = 2, ★★★ = 3 (всего 41), проходной 60% ≈ 25 баллов.`;
   $('rules').innerHTML=`<div class="card goal" style="margin-top:0">Короткие шпаргалки по темам банка: формулы и признаки, по которым находится правильный вариант.</div>`+
    Object.entries(TOPICS).map(([t,T])=>`<details><summary>${T.ru} <span class="goal">· ${BANK.filter(q=>q.t===t).length} вопр.</span></summary><div class="rule">${T.long}</div></details>`).join('');
   $('sTopic').innerHTML='<option value="">Все темы</option>'+Object.entries(TOPICS).map(([t,T])=>`<option value="${t}">${T.ru}</option>`).join('');
@@ -42,7 +42,7 @@ function pick(){
   const take=(d,k)=>{const arr=BANK.filter(q=>q.d===d).map(q=>[q,Math.pow(Math.random(),1/w(q))]);arr.sort((a,b)=>b[1]-a[1]);
     const res=[],tc={};for(const [q] of arr){if(res.length>=k)break;if((tc[q.t]||0)>=3)continue;tc[q.t]=(tc[q.t]||0)+1;res.push(q)}
     for(const [q] of arr){if(res.length>=k)break;if(!res.includes(q))res.push(q)}return res};
-  return [...take('e',8),...take('m',8),...take('h',9)];
+  return [...take('e',6),...take('m',7),...take('h',7)];
 }
 $('start').onclick=startQuiz;$('again').onclick=startQuiz;$('home2').onclick=()=>{renderHist();show('home')};
 function startQuiz(){
