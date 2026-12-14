@@ -1,5 +1,5 @@
 /* Тренажёр к тесту: тот же движок, что у Қазақ тілі-1, для нескольких предметов (SUBJECTS из math.js, phys.js). */
-const ST={e:'★',m:'★★',h:'★★★'},WT={e:1,m:2,h:3},LET='ABCDE',NQ=20,MIN=30;
+const ST={e:'★',m:'★★',h:'★★★'},WT={e:1,m:2,h:3},LET='ABCDE',NQ=20,MIN=40;
 const $=id=>document.getElementById(id);
 let SK='math',SUB=null,BANK=[],TOPICS={},S=null,TI=null;
 const K=k=>'tr_'+SK+'_'+k;
