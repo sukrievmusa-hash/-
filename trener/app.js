@@ -30,7 +30,7 @@ function setSubject(k){
   BANK=SUB.build();TOPICS=SUB.TOPICS;
   const c={e:0,m:0,h:0};BANK.forEach(q=>c[q.d]++);
   const g=cfg(),n=g.e+g.m+g.h,tot=g.e+2*g.m+3*g.h;
-  $('sub').textContent=`Банк: ${BANK.length} ${SUB.src} — ★ ${c.e} · ★★ ${c.m} · ★★★ ${c.h}. Каждый тест — ${n} случайных: ${g.e} лёгких ★ · ${g.m} средних ★★ · ${g.h} сложных ★★★, ${g.min} минут. Оценка по баллам: ★ = 1, ★★ = 2, ★★★ = 3 (всего ${tot}), проходной 60% ≈ ${Math.ceil(tot*0.6)} б..`;
+  $('sub').textContent=`Банк: ${BANK.length} ${SUB.src} — ★ ${c.e} · ★★ ${c.m} · ★★★ ${c.h}. Каждый тест — ${n} случайных: ${g.e} лёгких ★ · ${g.m} средних ★★ · ${g.h} сложных ★★★, ${g.min} минут. Оценка по баллам: ★ = 1, ★★ = 2, ★★★ = 3 (всего ${tot}), проходной 60% ≈ ${Math.ceil(tot*0.6)} б.`;
   $('rules').innerHTML=`<div class="card goal" style="margin-top:0">Короткие шпаргалки по темам банка: формулы и признаки, по которым находится правильный вариант.</div>`+
    Object.entries(TOPICS).map(([t,T])=>`<details><summary>${T.ru} <span class="goal">· ${BANK.filter(q=>q.t===t).length} вопр.</span></summary><div class="rule">${T.long}</div></details>`).join('');
   $('sTopic').innerHTML='<option value="">Все темы</option>'+Object.entries(TOPICS).map(([t,T])=>`<option value="${t}">${T.ru}</option>`).join('');
@@ -133,12 +133,18 @@ function dRender(){
 $('dSet').onchange=()=>{dCur=null;dShown=false;dRender()};
 $('dReset').onclick=()=>{const b=$('dReset');if(!b.dataset.s){b.dataset.s=1;b.textContent='Точно?';setTimeout(()=>{delete b.dataset.s;b.textContent='Сбросить'},3000);return}store(K('drill'),{});dCur=null;dShown=false;delete b.dataset.s;b.textContent='Сбросить';dRender()};
 
-/* ---------- установка как приложение */
+/* ---------- установка как приложение: заметная кнопка; если браузер не даёт системного окна — показываем, как поставить вручную */
 let DP=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DP=e;$('inst').classList.remove('hide')});
-$('instBtn').onclick=async()=>{if(!DP)return;DP.prompt();await DP.userChoice;DP=null;$('inst').classList.add('hide')};
+const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+if(!standalone)$('inst').classList.remove('hide');
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DP=e});
+$('instBtn').onclick=async()=>{
+  if(DP){DP.prompt();await DP.userChoice;DP=null;return}
+  const h=$('ihelp');h.classList.remove('hide');
+  h.innerHTML=isIOS?'iPhone: нажми «Поделиться» <b>⎋</b> в Safari → «На экран Домой».':'Открой меню браузера <b>⋮</b> → «Установить приложение» (или «Добавить на главный экран»).';
+};
 window.addEventListener('appinstalled',()=>$('inst').classList.add('hide'));
-if(/iphone|ipad/i.test(navigator.userAgent)&&!window.navigator.standalone)$('ios').classList.remove('hide');
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 setSubject('ikt');
