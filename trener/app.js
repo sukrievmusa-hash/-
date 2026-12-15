@@ -20,7 +20,7 @@ function setSubject(k){
   if(S&&!S.done){show('quiz');return}
   SK=k;store('tr_subj',k);SUB=(window.SUBJECTS||{})[k];
   document.querySelectorAll('#subj div').forEach(d=>d.classList.toggle('on',d.dataset.s===k));
-  $('sName').textContent=k==='phys'?'Физика':'Математика';
+  $('sName').textContent=(document.querySelector('#subj div[data-s='+k+']')||{}).textContent||'';
   document.title='Тренажёр к тесту · '+$('sName').textContent;
   if(!SUB){BANK=[];$('noBank').classList.remove('hide');$('main').classList.add('hide');$('sub').textContent='';return}
   $('noBank').classList.add('hide');$('main').classList.remove('hide');

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Тренажёр к тесту · Математика</title>
+<title>Тренажёр к тесту</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -71,13 +71,14 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
 .fimg{display:inline-block;max-width:100%;background:currentColor;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat;margin:0 .05em}
 .qtext,.opt,.mist,.exp{overflow-x:auto}
 .rule table{margin:6px 0}
+.rule td:last-child{white-space:normal;text-align:left}
 .rule .f{font-family:"Times New Roman",serif;font-size:17px;white-space:nowrap}
 </style>
 </head>
 <body>
 <div class="wrap">
 <h1>Тренажёр к тесту · <span id="sName">Математика</span></h1>
-<div class="subj" id="subj"><div data-s="math" class="on">Математика</div><div data-s="phys">Физика</div></div>
+<div class="subj" id="subj"><div data-s="math" class="on">Математика</div><div data-s="ikt">ИКТ</div><div data-s="phys">Физика</div></div>
 <div class="sub" id="sub"></div>
 
 <div class="card hide" id="inst" style="margin-top:0"><div class="row" style="justify-content:space-between"><span><b>Установить как приложение</b><br><span class="goal">Работает без интернета</span></span><button class="btn small" id="instBtn">Установить</button></div></div>
@@ -167,6 +168,7 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
 </div>
 <script src="../session1.js?v=2"></script>
 <script src="math.js?v=1"></script>
-<script src="app.js?v=3"></script>
+<script src="ikt.js?v=1"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
