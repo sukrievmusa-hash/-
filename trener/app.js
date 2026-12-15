@@ -1,5 +1,8 @@
 /* Тренажёр к тесту: тот же движок, что у Қазақ тілі-1, для нескольких предметов (SUBJECTS из math.js, phys.js). */
-const ST={e:'★',m:'★★',h:'★★★'},WT={e:1,m:2,h:3},LET='ABCDE',NQ=20,MIN=40;
+const ST={e:'★',m:'★★',h:'★★★'},WT={e:1,m:2,h:3},LET='ABCDE';
+/* настройки теста по предметам: число вопросов (лёгких/средних/сложных) и минуты */
+const CFG={ikt:{e:8,m:8,h:9,min:30},math:{e:6,m:7,h:7,min:40},phys:{e:6,m:7,h:7,min:40}};
+const cfg=()=>CFG[SK]||CFG.math;
 const $=id=>document.getElementById(id);
 let SK='math',SUB=null,BANK=[],TOPICS={},S=null,TI=null;
 const K=k=>'tr_'+SK+'_'+k;
@@ -26,7 +29,8 @@ function setSubject(k){
   $('noBank').classList.add('hide');$('main').classList.remove('hide');
   BANK=SUB.build();TOPICS=SUB.TOPICS;
   const c={e:0,m:0,h:0};BANK.forEach(q=>c[q.d]++);
-  $('sub').textContent=`Банк: ${BANK.length} ${SUB.src} — ★ ${c.e} · ★★ ${c.m} · ★★★ ${c.h}. Каждый тест — 20 случайных: 6 лёгких ★ · 7 средних ★★ · 7 сложных ★★★, ${MIN} минут. Оценка по баллам: ★ = 1, ★★ = 2, ★★★ = 3 (всего 41), проходной 60% ≈ 25 баллов.`;
+  const g=cfg(),n=g.e+g.m+g.h,tot=g.e+2*g.m+3*g.h;
+  $('sub').textContent=`Банк: ${BANK.length} ${SUB.src} — ★ ${c.e} · ★★ ${c.m} · ★★★ ${c.h}. Каждый тест — ${n} случайных: ${g.e} лёгких ★ · ${g.m} средних ★★ · ${g.h} сложных ★★★, ${g.min} минут. Оценка по баллам: ★ = 1, ★★ = 2, ★★★ = 3 (всего ${tot}), проходной 60% ≈ ${Math.ceil(tot*0.6)} б..`;
   $('rules').innerHTML=`<div class="card goal" style="margin-top:0">Короткие шпаргалки по темам банка: формулы и признаки, по которым находится правильный вариант.</div>`+
    Object.entries(TOPICS).map(([t,T])=>`<details><summary>${T.ru} <span class="goal">· ${BANK.filter(q=>q.t===t).length} вопр.</span></summary><div class="rule">${T.long}</div></details>`).join('');
   $('sTopic').innerHTML='<option value="">Все темы</option>'+Object.entries(TOPICS).map(([t,T])=>`<option value="${t}">${T.ru}</option>`).join('');
@@ -42,12 +46,12 @@ function pick(){
   const take=(d,k)=>{const arr=BANK.filter(q=>q.d===d).map(q=>[q,Math.pow(Math.random(),1/w(q))]);arr.sort((a,b)=>b[1]-a[1]);
     const res=[],tc={};for(const [q] of arr){if(res.length>=k)break;if((tc[q.t]||0)>=3)continue;tc[q.t]=(tc[q.t]||0)+1;res.push(q)}
     for(const [q] of arr){if(res.length>=k)break;if(!res.includes(q))res.push(q)}return res};
-  return [...take('e',6),...take('m',7),...take('h',7)];
+  const c=cfg();return [...take('e',c.e),...take('m',c.m),...take('h',c.h)];
 }
 $('start').onclick=startQuiz;$('again').onclick=startQuiz;$('home2').onclick=()=>{renderHist();show('home')};
 function startQuiz(){
   const qs=pick().map(q=>({...q,order:shuffle(q.o.map((_,i)=>i))}));
-  S={qs,ans:Array(qs.length).fill(null),i:0,end:Date.now()+MIN*60000,instant:$('instant').checked,done:false};
+  S={qs,ans:Array(qs.length).fill(null),i:0,end:Date.now()+cfg().min*60000,instant:$('instant').checked,done:false};
   clearInterval(TI);TI=setInterval(tick,500);tick();show('quiz');renderQ();
 }
 function tick(){if(!S||S.done)return;const ms=S.end-Date.now();if(ms<=0){finish(true);return}
@@ -137,4 +141,4 @@ window.addEventListener('appinstalled',()=>$('inst').classList.add('hide'));
 if(/iphone|ipad/i.test(navigator.userAgent)&&!window.navigator.standalone)$('ios').classList.remove('hide');
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-setSubject(store('tr_subj')||'math');
+setSubject('ikt');
