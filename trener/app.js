@@ -137,14 +137,21 @@ $('dReset').onclick=()=>{const b=$('dReset');if(!b.dataset.s){b.dataset.s=1;b.te
 let DP=null;
 const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone;
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
-if(!standalone)$('inst').classList.remove('hide');
+const IK='tr_installed';
+const hideInst=()=>{$('inst').classList.add('hide');try{localStorage.setItem(IK,'1')}catch(e){}};
+let was=false;try{was=localStorage.getItem(IK)==='1'}catch(e){}
+if(standalone)hideInst();           // запущено как приложение: запоминаем, что оно установлено
+else if(!was)$('inst').classList.remove('hide');
+// Chrome на Android умеет сказать, что приложение уже установлено
+if(navigator.getInstalledRelatedApps)navigator.getInstalledRelatedApps().then(a=>{if(a&&a.length)hideInst()}).catch(()=>{});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DP=e});
 $('instBtn').onclick=async()=>{
-  if(DP){DP.prompt();await DP.userChoice;DP=null;return}
+  if(DP){DP.prompt();const r=await DP.userChoice;DP=null;if(r&&r.outcome==='accepted')hideInst();return}
   const h=$('ihelp');h.classList.remove('hide');
   h.innerHTML=isIOS?'iPhone: нажми «Поделиться» <b>⎋</b> в Safari → «На экран Домой».':'Открой меню браузера <b>⋮</b> → «Установить приложение» (или «Добавить на главный экран»).';
 };
-window.addEventListener('appinstalled',()=>$('inst').classList.add('hide'));
+$('instHide').onclick=hideInst;
+window.addEventListener('appinstalled',hideInst);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 setSubject('ikt');
