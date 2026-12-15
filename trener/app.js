@@ -1,7 +1,7 @@
 /* Тренажёр к тесту: тот же движок, что у Қазақ тілі-1, для нескольких предметов (SUBJECTS из math.js, phys.js). */
 const ST={e:'★',m:'★★',h:'★★★'},WT={e:1,m:2,h:3},LET='ABCDE';
 /* настройки теста по предметам: число вопросов (лёгких/средних/сложных) и минуты */
-const CFG={ikt:{e:8,m:8,h:9,min:30},math:{e:6,m:7,h:7,min:40},phys:{e:6,m:7,h:7,min:40}};
+const CFG={ikt:{e:8,m:8,h:9,min:30},math:{e:6,m:7,h:7,min:40},phys:{e:8,m:8,h:9,min:30}};
 const cfg=()=>CFG[SK]||CFG.math;
 const $=id=>document.getElementById(id);
 let SK='math',SUB=null,BANK=[],TOPICS={},S=null,TI=null;
@@ -11,7 +11,7 @@ function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.rando
 function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])}
 /* текст + формулы-картинки [[f:номер,ширина,высота,сдвиг]] */
 function fx(s){return esc(s).replace(/\[\[f:([^\]]+)\]\]/g,(_,p)=>{const [n,w,h,v]=p.split(','),k=1.2,u=`url(../ses1/f/${n}.svg)`;
-  return `<span class="fimg" style="-webkit-mask-image:${u};mask-image:${u};width:${w*k}em;height:${h*k}em;vertical-align:${v*k}em"></span>`})}
+  return `<span class="fimg" style="-webkit-mask-image:${u};mask-image:${u};width:${w*k}em;height:${h*k}em;vertical-align:${v*k}em"></span>`}).replace(/\[\[i:([^,\]]+),(\d+),(\d+)(,b)?\]\]/g,(_,f,w,h,b)=>`<img class="pimg${b?' big':''}" src="fiz/${f}" style="width:${w/100*(b?1.1:1.25)}em;height:auto" alt="">`).replace(/\n/g,'<br>')}
 
 function show(v){['home','quiz','res','rules','study','drill'].forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v||(v==='quiz'||v==='res')&&t.dataset.v==='home'));window.scrollTo(0,0)}
