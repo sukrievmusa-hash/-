@@ -32,7 +32,7 @@ h1{font-size:22px;margin:8px 0 4px}
 .toprow:last-child{border-bottom:0}
 .toprow.me{background:var(--acc2);border-radius:8px;font-weight:700}
 .toprow.hd{font-size:12px;color:var(--mute);border-bottom:1px solid var(--line)}
-.toprow .c{min-width:62px;text-align:right;font-variant-numeric:tabular-nums}
+.toprow .c{min-width:46px;flex:none;text-align:right;font-variant-numeric:tabular-nums}
 .toprow .c small{color:var(--mute);font-weight:500}
 .rbig{font-size:22px;font-weight:800}
 .toprow .place{width:30px;text-align:center;font-weight:700}
@@ -52,7 +52,8 @@ h1{font-size:22px;margin:8px 0 4px}
 .emerald{background:linear-gradient(100deg,#0b6b4a 0%,#2ee59d 25%,#d6fff0 40%,#2ee59d 55%,#0b6b4a 75%,#7dffc4 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;font-weight:800;letter-spacing:.2px;filter:drop-shadow(0 0 3px rgba(46,229,157,.9)) drop-shadow(0 0 9px rgba(0,200,120,.65));animation:shine 2.6s linear infinite,glowE 1.8s ease-in-out infinite alternate;overflow:visible}
 @keyframes glowE{from{filter:drop-shadow(0 0 2px rgba(46,229,157,.7)) drop-shadow(0 0 6px rgba(0,190,110,.4))}to{filter:drop-shadow(0 0 5px rgba(120,255,200,1)) drop-shadow(0 0 14px rgba(0,210,130,.85))}}
 #nickIn.emerald{font-weight:800;color:#0b6b4a}
-.toprow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toprow .nm{flex:1;min-width:0;overflow:visible;white-space:normal;overflow-wrap:break-word;line-height:1.2}
+.toprow .nm.long{font-size:13px}.toprow .nm.vlong{font-size:11.5px}
 .toprow b{font-variant-numeric:tabular-nums}
 #nickIn{flex:1;min-width:140px;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff}
 .timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:18px}
@@ -112,6 +113,14 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
 .rule table{margin:6px 0}
 .rule td:last-child{white-space:normal;text-align:left}
 .rule .f{font-family:"Times New Roman",serif;font-size:17px;white-space:nowrap}
+/* читаемость: темнее блик, мягче свечение — ник чёткий на светлом фоне */
+.gold{background-image:linear-gradient(100deg,#9a6400 0%,#e0a000 30%,#ffd23a 45%,#e0a000 60%,#9a6400 100%);filter:drop-shadow(0 0 2px rgba(255,190,30,.7));animation:shine 3s linear infinite}
+.emerald{background-image:linear-gradient(100deg,#04573d 0%,#0d9a6a 30%,#3fd9a0 45%,#0d9a6a 60%,#04573d 100%);filter:drop-shadow(0 0 2px rgba(30,200,140,.7));animation:shine 3s linear infinite}
+.don1{background-image:linear-gradient(100deg,#9a4a00 0%,#e07800 30%,#ffb340 45%,#e07800 60%,#9a4a00 100%);filter:drop-shadow(0 0 2px rgba(255,150,30,.7));animation:shine 3s linear infinite}
+.don2{background-image:linear-gradient(100deg,#1238a8 0%,#2f6fe6 30%,#6fa8ff 45%,#2f6fe6 60%,#1238a8 100%);filter:drop-shadow(0 0 2px rgba(70,130,255,.7));animation:shine 3s linear infinite}
+.don3{background-image:linear-gradient(100deg,#5b1a9a 0%,#9a4fe0 30%,#c590ff 45%,#9a4fe0 60%,#5b1a9a 100%);filter:drop-shadow(0 0 2px rgba(160,90,240,.7));animation:shine 3s linear infinite}
+.don4{background-image:linear-gradient(100deg,#8a0f30 0%,#e0294f 30%,#ff6f8a 45%,#e0294f 60%,#8a0f30 100%);filter:drop-shadow(0 0 2px rgba(230,50,90,.7));animation:shine 3s linear infinite}
+.don5{background-image:linear-gradient(100deg,#e0245e,#e0a800,#12b878,#1a9ae0,#8a4fe0,#e0245e);filter:drop-shadow(0 0 2px rgba(120,120,255,.6));animation:shine 3.5s linear infinite}
 /* поле ввода: цветной текст вместо градиента (градиент в input скрывает буквы) */
 #nickIn.gold,#nickIn.emerald,#nickIn.don1,#nickIn.don2,#nickIn.don3,#nickIn.don4,#nickIn.don5{background:#fff!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;-webkit-text-fill-color:currentColor!important;animation:none!important;filter:none!important;font-weight:800}
 #nickIn.gold{color:#a87400!important;text-shadow:0 0 6px #a8740066}
@@ -281,6 +290,6 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
 <script src="math.js?v=1"></script>
 <script src="ikt.js?v=1"></script>
 <script src="phys.js?v=2"></script>
-<script src="app.js?v=32"></script>
+<script src="app.js?v=35"></script>
 </body>
 </html>
