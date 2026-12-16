@@ -24,9 +24,16 @@ h1{font-size:22px;margin:8px 0 4px}
 .btn:disabled{opacity:.45;cursor:default}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .tabs{display:flex;gap:6px;margin:10px 0}
-.tab{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff;text-align:center;cursor:pointer;font-weight:600;font-size:14px}
+.tab{flex:1;padding:10px 2px;border-radius:10px;border:1px solid var(--line);background:#fff;text-align:center;cursor:pointer;font-weight:600;font-size:13px}
 .tab.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .top{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)}
+.toprow{display:flex;align-items:center;gap:8px;padding:9px 6px;border-bottom:1px solid var(--line)}
+.toprow:last-child{border-bottom:0}
+.toprow.me{background:var(--acc2);border-radius:8px;font-weight:700}
+.toprow .place{width:30px;text-align:center;font-weight:700}
+.toprow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toprow b{font-variant-numeric:tabular-nums}
+#nickIn{flex:1;min-width:140px;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff}
 .timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:18px}
 .timer.low{color:var(--bad)}
 .bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}
@@ -107,6 +114,7 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
  <div class="tab" data-v="drill">Зубрёжка</div>
  <div class="tab" data-v="rules">Шпаргалки</div>
  <div class="tab" data-v="study">Все вопросы</div>
+ <div class="tab" data-v="top">Рейтинг</div>
 </div>
 
 <!-- HOME -->
@@ -168,6 +176,20 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
  <div class="card" id="dCard"></div>
  <div class="row" id="dBtns"></div>
 </div>
+<!-- TOP -->
+<div id="v-top" class="hide">
+ <div class="card">
+  <div class="row" style="justify-content:space-between"><div><div class="goal">Мои очки за 7 дней</div><div style="font-size:26px;font-weight:800"><span id="myXp">0</span> XP</div></div><div style="text-align:right"><div class="goal">Моё место</div><div style="font-size:26px;font-weight:800" id="myPlace">—</div></div></div>
+  <p class="goal" style="margin-bottom:0">Очки общие для всех предметов: тест — 5 / 10 / 15 за верный ответ ★ / ★★ / ★★★, зубрёжка — 3 за «Знаю».</p>
+ </div>
+ <div class="card"><b>Рейтинг за 7 дней</b><div id="topList" style="margin-top:6px">Загружаю…</div></div>
+ <div class="card">
+  <b>Моё имя в рейтинге</b>
+  <div class="row" style="margin-top:8px"><input id="nickIn" maxlength="20" placeholder="Имя или ник"><button class="btn small" id="nickSave">Сохранить</button></div>
+  <label class="chk"><input type="checkbox" id="showIn" checked> Показывать меня в рейтинге</label>
+  <p class="goal" style="margin-bottom:0">В рейтинге видны только имя и очки, никаких других данных.</p>
+ </div>
+</div>
 <!-- RULES -->
 <div id="v-rules" class="hide"><div id="rules"></div></div>
 
@@ -185,6 +207,6 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
 <script src="math.js?v=1"></script>
 <script src="ikt.js?v=1"></script>
 <script src="phys.js?v=2"></script>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

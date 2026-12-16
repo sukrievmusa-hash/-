@@ -107,3 +107,16 @@ on conflict (key) do nothing;
 --                   'x-cron-secret', (select value from mathrepeat.config where key = 'cron_secret')),
 --        body := '{}'::jsonb)
 --    $$);
+
+-- рейтинг тренажёра к тесту: один браузер = одна строка, Telegram не нужен, участвуют все по умолчанию
+create table if not exists mathrepeat.trainer (
+  device_id  text primary key check (char_length(device_id) = 36),
+  nick       text not null,
+  show_top   boolean not null default true,
+  xp_days    jsonb not null default '{}',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table mathrepeat.trainer enable row level security;
+revoke all on mathrepeat.trainer from anon, authenticated;
+create index if not exists trainer_updated_idx on mathrepeat.trainer (updated_at);
