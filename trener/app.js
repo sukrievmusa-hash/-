@@ -15,7 +15,11 @@ function fx(s){return esc(s).replace(/\[\[f:([^\]]+)\]\]/g,(_,p)=>{const [n,w,h,
 
 function show(v){['home','quiz','res','rules','study','mar','top'].forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v||(v==='quiz'||v==='res')&&t.dataset.v===((S&&S.marathon)?'mar':'home')));
-  if(S&&S.marathon&&!S.done){if(v==='quiz'){if(!S.since)S.since=Date.now()}else marSave()}window.scrollTo(0,0)}
+  if(S&&S.marathon&&!S.done){if(v==='quiz'){if(!S.since)S.since=Date.now()}else marSave()}$('moreBtn').classList.toggle('on',v==='rules'||v==='study');window.scrollTo(0,0)}
+/* шторка «Ещё» */
+function sheet(o){$('sheet').classList.toggle('hide',!o)}
+$('moreBtn').onclick=()=>sheet($('sheet').classList.contains('hide'));$('sheetBk').onclick=()=>sheet(false);$('sName').onclick=()=>sheet(true);
+document.querySelectorAll('#sheet .tab,#sheet .subj div').forEach(t=>t.addEventListener('click',()=>sheet(false)));
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{const v=t.dataset.v;if(S&&!S.done&&!S.marathon&&(v==='home'||v==='mar')){show('quiz');return}if(S&&!S.done&&S.marathon&&(v==='mar')){show('quiz');return} show(v);if(v==='mar')marRender();if(t.dataset.v==='top')topLoad()});
 function renderHist(){const h=store(K('hist'))||[];$('hist').textContent=h.length?h.slice(-5).map(x=>x+'%').join(' · '):'—'}
 
@@ -232,9 +236,9 @@ function rDraw(fail){
   const ni=$('nickIn');ni.classList.remove('gold','emerald','don1','don2','don3','don4','don5');if(rData&&rData.st&&stCls(rData.st))ni.classList.add(stCls(rData.st));
   styleDraw();
   $('donMe').textContent=rData&&rData.donor?'Твой статус: '+DON[rData.donor][0]+' '+DON[rData.donor][1]:'';
-  if(!D){$('rVer').textContent='Версия 40 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
+  if(!D){$('rVer').textContent='Версия 41 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.n?(['🥇','🥈','🥉'][r.place-1]||r.place):'·'}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.n?r.best+'%':'—'}</b></span><span class="c">${r.n?r.avg+'%':'—'}</span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
-  $('rVer').textContent='Версия 40 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 41 · связь с рейтингом: '+rStat;
   list.insertAdjacentHTML('beforeend',`<div class="goal" style="margin-top:6px">Место — по лучшему результату, при равенстве — по среднему.</div>`+(fail?'<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>':''));
 }
 function rDrawMar(fail){
@@ -244,7 +248,7 @@ function rDrawMar(fail){
   $('mmPlace').textContent=D&&D.place?D.place+' из '+D.total:'—';
   $('mmKnow').textContent=me?me.pct+'%':'—';$('mmTime').textContent=me?fmtT(me.ms):'—';
   $('mmN').textContent=me?'Полных марафонов: '+me.runs:'В таблицу попадает полный марафон по всем вопросам предмета (все вопросы, ответив на каждый).';
-  $('rVer').textContent='Версия 40 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 41 · связь с рейтингом: '+rStat;
   if(!D){list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Верно</span><span class="c">Время</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.pct}%</b></span><span class="c">${fmtT(r.ms)}</span></div>`).join('')+'<div class="goal" style="margin-top:6px">Место: больше верных ответов, при равенстве быстрее.</div>':'Пока никого. Пройди полный марафон — и ты первый.';
 }
