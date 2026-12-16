@@ -191,7 +191,7 @@ document.querySelectorAll('#rMode div').forEach(d=>d.onclick=()=>{rMode=d.datase
 const DON=[['',''],['Янтарь','✦'],['Сапфир','✦'],['Аметист','✧'],['Рубин','❖'],['Бриллиант','♛']];
 const lenCls=r=>r.nick.length>20?' vlong':r.nick.length>12?' long':'';
 const nmCls=r=>lenCls(r)+(r.e?' emerald':r.d?' don'+r.d:r.g?' gold':'');
-const nmMark=r=>r.e?' ◆':r.d?' '+DON[r.d][1]:r.g?' ★':'';
+const nmMark=r=>r.e?' ◆':r.d?' '+DON[r.d][1]:'';
 function donDraw(){
   const nw=(rData&&rData.news)||[];
   $('donNews').innerHTML=nw.map(n=>`🎉 <b class="nm don${n.d}">${esc(n.nick)}</b> поддержал(а) проект и стал(а) «${DON[n.d][0]}» ${DON[n.d][1]}`).join('<br>');
@@ -220,14 +220,14 @@ function rDraw(fail){
   $('myN').textContent=me?'Тестов: '+me.n:'Пройди тест по этому предмету — и появишься в рейтинге.';
   if(rData&&document.activeElement!==$('nickIn'))$('nickIn').value=rData.nick||'';
   if(rData)$('showIn').checked=rData.show!==false;
-  $('goldNote').textContent=rData&&rData.gold?'★ У тебя золотой ник: марафон пройден, неправильных меньше 20%.':'Золотой ник: пройди полный марафон, где неправильных меньше 20%.';
+  $('goldNote').textContent=rData&&rData.gold?'У тебя золотой ник: марафон пройден, неправильных меньше 20%.':'Золотой ник: пройди полный марафон, где неправильных меньше 20%.';
   $('nickIn').classList.toggle('gold',!!(rData&&rData.gold));
   $('nickIn').classList.toggle('emerald',!!(rData&&rData.emerald));
   $('nickIn').className=($('nickIn').className.replace(/ ?don\d/g,'')+(rData&&rData.donor?' don'+rData.donor:'')).trim();
   $('donMe').textContent=rData&&rData.donor?'Твой статус: '+DON[rData.donor][0]+' '+DON[rData.donor][1]:'';
-  if(!D){$('rVer').textContent='Версия 36 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
+  if(!D){$('rVer').textContent='Версия 37 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.n?(['🥇','🥈','🥉'][r.place-1]||r.place):'·'}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.n?r.best+'%':'—'}</b></span><span class="c">${r.n?r.avg+'%':'—'}</span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
-  $('rVer').textContent='Версия 36 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 37 · связь с рейтингом: '+rStat;
   list.insertAdjacentHTML('beforeend',`<div class="goal" style="margin-top:6px">Место — по лучшему результату, при равенстве — по среднему.</div>`+(fail?'<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>':''));
 }
 function rDrawMar(fail){
@@ -237,7 +237,7 @@ function rDrawMar(fail){
   $('mmPlace').textContent=D&&D.place?D.place+' из '+D.total:'—';
   $('mmKnow').textContent=me?me.pct+'%':'—';$('mmTime').textContent=me?fmtT(me.ms):'—';
   $('mmN').textContent=me?'Полных марафонов: '+me.runs:'В таблицу попадает полный марафон по всем вопросам предмета (все вопросы, ответив на каждый).';
-  $('rVer').textContent='Версия 36 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 37 · связь с рейтингом: '+rStat;
   if(!D){list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Верно</span><span class="c">Время</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.pct}%</b></span><span class="c">${fmtT(r.ms)}</span></div>`).join('')+'<div class="goal" style="margin-top:6px">Место: больше верных ответов, при равенстве быстрее.</div>':'Пока никого. Пройди полный марафон — и ты первый.';
 }
