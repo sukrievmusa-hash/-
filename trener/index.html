@@ -47,7 +47,8 @@ h1{font-size:22px;margin:8px 0 4px}
 .don4{background:linear-gradient(100deg,#9f1239 0%,#ff4d6d 25%,#ffe0e6 40%,#ff4d6d 55%,#9f1239 75%,#ff4d6d 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;font-weight:800;filter:drop-shadow(0 0 3px rgba(255,77,109,.9)) drop-shadow(0 0 9px rgba(200,20,60,.65));animation:shine 2.6s linear infinite;overflow:visible}
 .don5{background:linear-gradient(100deg,#ff5e8a,#ffd84a,#4dffb0,#4dc8ff,#b57bff,#ff5e8a);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;font-weight:800;filter:drop-shadow(0 0 4px rgba(255,255,255,.9)) drop-shadow(0 0 11px rgba(150,200,255,.8));animation:shine 3s linear infinite;overflow:visible}
 #nickIn.don1,#nickIn.don2,#nickIn.don3,#nickIn.don4,#nickIn.don5{font-weight:800}
-.dtier{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid var(--line);font-size:15px}.dtier:last-child{border:0}.dtier.pick{cursor:pointer;border-radius:10px;padding:10px 8px}.dtier.pick.sel{background:var(--acc2);outline:2px solid #1f7a5a}
+.dtier{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid var(--line);font-size:15px}.schip{display:inline-block;margin:0 6px 6px 0;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer;font-weight:700}.schip.on{outline:2px solid #1f7a5a;background:var(--acc2)}
+.dtier:last-child{border:0}.dtier.pick{cursor:pointer;border-radius:10px;padding:10px 8px}.dtier.pick.sel{background:var(--acc2);outline:2px solid #1f7a5a}
 
 .emerald{background:linear-gradient(100deg,#0b6b4a 0%,#2ee59d 25%,#d6fff0 40%,#2ee59d 55%,#0b6b4a 75%,#7dffc4 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;font-weight:800;letter-spacing:.2px;filter:drop-shadow(0 0 3px rgba(46,229,157,.9)) drop-shadow(0 0 9px rgba(0,200,120,.65));animation:shine 2.6s linear infinite,glowE 1.8s ease-in-out infinite alternate;overflow:visible}
 @keyframes glowE{from{filter:drop-shadow(0 0 2px rgba(46,229,157,.7)) drop-shadow(0 0 6px rgba(0,190,110,.4))}to{filter:drop-shadow(0 0 5px rgba(120,255,200,1)) drop-shadow(0 0 14px rgba(0,210,130,.85))}}
@@ -268,6 +269,7 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
   <b>Моё имя в рейтинге</b>
   <div class="row" style="margin-top:8px"><input id="nickIn" maxlength="20" placeholder="Имя или ник"><button class="btn small" id="nickSave">Сохранить</button></div>
   <div class="goal" id="goldNote" style="margin-top:6px"></div>
+  <div id="styleRow" style="display:none;margin-top:6px;gap:8px;flex-wrap:wrap"></div>
   <label class="chk"><input type="checkbox" id="showIn" checked> Показывать меня в рейтинге</label>
   <p class="goal" style="margin-bottom:0">В рейтинге видны только имя и результаты тестов, никаких других данных.</p>
  </div>
@@ -289,6 +291,6 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
 <script src="math.js?v=1"></script>
 <script src="ikt.js?v=1"></script>
 <script src="phys.js?v=2"></script>
-<script src="app.js?v=37"></script>
+<script src="app.js?v=38"></script>
 </body>
 </html>
