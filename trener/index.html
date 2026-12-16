@@ -40,6 +40,9 @@ h1{font-size:22px;margin:8px 0 4px}
 @keyframes glow{from{filter:drop-shadow(0 0 2px rgba(255,200,40,.7)) drop-shadow(0 0 6px rgba(255,170,0,.4))}to{filter:drop-shadow(0 0 5px rgba(255,210,60,1)) drop-shadow(0 0 14px rgba(255,160,0,.85))}}
 #nickIn.gold{font-weight:800}
 .toprow .nm.gold{overflow:visible}
+.emerald{background:linear-gradient(100deg,#0b6b4a 0%,#2ee59d 25%,#d6fff0 40%,#2ee59d 55%,#0b6b4a 75%,#7dffc4 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;font-weight:800;letter-spacing:.2px;filter:drop-shadow(0 0 3px rgba(46,229,157,.9)) drop-shadow(0 0 9px rgba(0,200,120,.65));animation:shine 2.6s linear infinite,glowE 1.8s ease-in-out infinite alternate;overflow:visible}
+@keyframes glowE{from{filter:drop-shadow(0 0 2px rgba(46,229,157,.7)) drop-shadow(0 0 6px rgba(0,190,110,.4))}to{filter:drop-shadow(0 0 5px rgba(120,255,200,1)) drop-shadow(0 0 14px rgba(0,210,130,.85))}}
+#nickIn.emerald{font-weight:800;color:#0b6b4a}
 .toprow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .toprow b{font-variant-numeric:tabular-nums}
 #nickIn{flex:1;min-width:140px;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff}
@@ -232,6 +235,6 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
 <script src="math.js?v=1"></script>
 <script src="ikt.js?v=1"></script>
 <script src="phys.js?v=2"></script>
-<script src="app.js?v=25"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>
