@@ -224,6 +224,26 @@ async function onUpdate(u: any) {
   if (u.callback_query) {
     const q = u.callback_query;
     const chat = q.message?.chat?.id;
+    // кнопки в сообщении о донате (только для владельца): dn:<device>  — активировать, dx:<device> — отклонить
+    const dq = /^(dn|dx):([0-9a-f-]{36})$/.exec(q.data || "");
+    if (dq) {
+      const a = await cfg(true);
+      if (!a.admin_chat || String(chat) !== a.admin_chat) {
+        await tg("answerCallbackQuery", { callback_query_id: q.id, text: "Нет доступа" });
+        return;
+      }
+      const req = await sql`delete from mathrepeat.trainer_requests where device_id = ${dq[2]}::text returning amount`;
+      const nm = (await sql`select nick from mathrepeat.trainer where device_id = ${dq[2]}::text`)[0]?.nick ?? "";
+      let text = "Уже обработано";
+      if (req.length && dq[1] === "dn") {
+        await sql`insert into mathrepeat.trainer_donors (device_id, amount) values (${dq[2]}::text, ${req[0].amount}::int)
+          on conflict (device_id) do update set amount = mathrepeat.trainer_donors.amount + excluded.amount, updated_at = now()`;
+        text = `✅ Активировано: ${nm}, +${req[0].amount} ₸`;
+      } else if (req.length) text = `Отклонено: ${nm}`;
+      await tg("answerCallbackQuery", { callback_query_id: q.id, text });
+      await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, text });
+      return;
+    }
     const m = /^h:(\d{1,2})$/.exec(q.data || "");
     if (chat && m && Number(m[1]) <= 23) {
       const h = Number(m[1]);
@@ -243,6 +263,17 @@ async function onUpdate(u: any) {
   const chat = msg.chat.id;
   const [cmd, arg] = msg.text.trim().split(/\s+/);
   const command = cmd.split("@")[0].toLowerCase();
+  if (command === "/admin") {
+    // привязка владельца: /admin <одноразовый код> — сюда потом приходят заявки на донат
+    const a = await cfg(true);
+    if (a.admin_claim && arg && arg === a.admin_claim) {
+      await sql`insert into mathrepeat.config (key, value) values ('admin_chat', ${String(chat)}::text) on conflict (key) do update set value = excluded.value`;
+      await sql`delete from mathrepeat.config where key = 'admin_claim'`;
+      cfgAt = 0;
+      await tg("sendMessage", { chat_id: chat, text: "✅ Готово. Сюда будут приходить заявки на донат с кнопкой «Активировать»." });
+    } else await tg("sendMessage", { chat_id: chat, text: "Неверный или уже использованный код." });
+    return;
+  }
   const name = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(" ").slice(0, 80) || null;
   const mine = () => sql`
     select remind_hour, enabled, unseen, new_per_day, weak,

@@ -24,6 +24,24 @@ const clamp = (v: unknown, lo: number, hi: number) => {
   return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo;
 };
 
+// сообщение владельцу в Telegram (бот @opoil_bot): кто, сколько, кнопки «Активировать» / «Отклонить»
+async function notifyOwner(id: string, amt: number) {
+  try {
+    const c = Object.fromEntries((await sql`select key, value from mathrepeat.config where key in ('bot_token', 'admin_chat')`).map((r) => [r.key, r.value]));
+    if (!c.bot_token || !c.admin_chat) return;
+    const nick = (await sql`select nick from mathrepeat.trainer where device_id = ${id}::text`)[0]?.nick ?? "";
+    const tier = ["", "Янтарь", "Сапфир", "Аметист", "Рубин", "Бриллиант"][tierOf(amt)] || "—";
+    await fetch(`https://api.telegram.org/bot${c.bot_token}/sendMessage`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: c.admin_chat,
+        text: `💰 Заявка на донат\n${nick} · ${amt} ₸ (${tier})\n\nПроверь Kaspi: пришёл ли перевод. Если да, жми «Активировать».`,
+        reply_markup: { inline_keyboard: [[{ text: "✅ Активировать", callback_data: "dn:" + id }, { text: "✕ Отклонить", callback_data: "dx:" + id }]] },
+      }),
+    });
+  } catch (e) { console.error("notify failed", e); }
+}
+
 async function trainer(b: Record<string, unknown>) {
   const id = String(b.id ?? "");
   if (!UUID.test(id)) return json({ error: "bad id" }, 400);
@@ -40,8 +58,11 @@ async function trainer(b: Record<string, unknown>) {
   const don = b.donate && typeof b.donate === "object" ? b.donate as Record<string, unknown> : null;
   if (don) {
     // заявка «я перевёл»: только запись, цвет включает владелец
-    await sql`insert into mathrepeat.trainer_requests (device_id, amount) values (${id}::text, ${clamp(don.amount, 500, 1000000)}::int)
+    const amt = clamp(don.amount, 500, 1000000);
+    const prev = (await sql`select amount from mathrepeat.trainer_requests where device_id = ${id}::text`)[0];
+    await sql`insert into mathrepeat.trainer_requests (device_id, amount) values (${id}::text, ${amt}::int)
       on conflict (device_id) do update set amount = excluded.amount, created_at = now()`;
+    if (!prev || prev.amount !== amt) await notifyOwner(id, amt); // одно сообщение на заявку, без повторов
   }
   const adm = b.admin && typeof b.admin === "object" && EMERALD.has(id) ? b.admin as Record<string, unknown> : null;
   if (adm) {
