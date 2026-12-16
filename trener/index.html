@@ -198,14 +198,23 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
 </div>
 <!-- TOP -->
 <div id="v-top" class="hide">
+ <div class="subj" id="rMode"><div data-m="test" class="on">Тесты</div><div data-m="mar">Марафон</div></div>
  <div class="subj" id="rSubj"><div data-s="ikt">ИКТ</div><div data-s="math">Математика</div><div data-s="phys">Физика</div></div>
- <div class="card">
+ <div class="card" id="rTest">
   <div class="row" style="justify-content:space-between;align-items:flex-start">
    <div><div class="goal">Моё место</div><div class="rbig" id="myPlace">—</div></div>
    <div><div class="goal">Лучший результат</div><div class="rbig" id="myBest">—</div><div class="goal" id="myBestP"></div></div>
    <div><div class="goal">Средний результат</div><div class="rbig" id="myAvg">—</div><div class="goal" id="myAvgP"></div></div>
   </div>
   <p class="goal" style="margin-bottom:0" id="myN"></p>
+ </div>
+ <div class="card" id="rMar" style="display:none">
+  <div class="row" style="justify-content:space-between;align-items:flex-start">
+   <div><div class="goal">Моё место</div><div class="rbig" id="mmPlace">—</div></div>
+   <div><div class="goal">Знаю</div><div class="rbig" id="mmKnow">—</div></div>
+   <div><div class="goal">Время</div><div class="rbig" id="mmTime">—</div></div>
+  </div>
+  <p class="goal" style="margin-bottom:0" id="mmN"></p>
  </div>
  <div class="goal" id="rVer" style="margin:6px 2px"></div>
  <div class="card"><b>Рейтинг</b><div id="topList" style="margin-top:6px">Загружаю…</div></div>
@@ -233,6 +242,6 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
 <script src="math.js?v=1"></script>
 <script src="ikt.js?v=1"></script>
 <script src="phys.js?v=2"></script>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

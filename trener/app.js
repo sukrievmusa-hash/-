@@ -141,6 +141,7 @@ function mFinish(){
   const h=store(MK())||[];
   h.push({d:new Date().toLocaleDateString('ru-RU'),n:M.res.length,ok:M.res.filter(Boolean).length,sec:M.t1-M.t0});
   store(MK(),h.slice(-10));
+  marBoard();
   mResult();mShow('res');
 }
 function mResult(){
@@ -180,6 +181,14 @@ $('instHide').onclick=hideInst;
 window.addEventListener('appinstalled',hideInst);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
+/* таблица лидеров марафона: в неё идёт только полный прогон по всем вопросам предмета (набор «Все вопросы», до конца) */
+function marBoard(){
+  if(!M||!M.fin||M.res.length!==BANK.length||M.qs.length!==BANK.length)return;
+  const sec=M.t1-M.t0;if(sec<1000)return;
+  const pct=Math.round(M.res.filter(Boolean).length/M.res.length*100),x=store('tr_mar')||{},o=x[SK];
+  if(!o)x[SK]={pct,ms:sec,runs:1};else{o.runs++;if(pct>o.pct||(pct===o.pct&&sec<o.ms)){o.pct=pct;o.ms=sec}}
+  store('tr_mar',x);rSync();
+}
 /* ---------- рейтинг по предметам: место, лучший и средний балл; без регистрации, включён у всех по умолчанию */
 const RAPI='https://lftfqoqnywdzasrxfqtn.supabase.co/functions/v1/mr-trainer';
 const SUBN={ikt:'ИКТ',math:'Математика',phys:'Физика'};
@@ -193,16 +202,20 @@ if(!store('tr_backfill2')){ // один раз зачесть старые те�
   Object.keys(CFG).forEach(s=>{const h=store('tr_'+s+'_hist')||[];if(h.length&&!x[s])x[s]={best:Math.max(...h),sum:h.reduce((a,b)=>a+b,0),n:h.length}});
   store('tr_sc',x);store('tr_backfill2',1);
 }
-let rStat='…',rT=null,rBusy=false,rData=store('tr_rate2'),rSub=null;
+let rStat='…',rT=null,rBusy=false,rData=store('tr_rate2'),rSub=null,rMode='test';
 function rSync(extra){clearTimeout(rT);rT=setTimeout(()=>rPost(extra),extra?0:1200)}
 async function rPost(extra){
   if(rBusy){rSync(extra);return}rBusy=true;
-  try{const r=await fetch(RAPI,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:devId(),scores:store('tr_sc')||{},...(extra||{})})});
+  try{const r=await fetch(RAPI,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:devId(),scores:store('tr_sc')||{},mar:store('tr_mar')||{},...(extra||{})})});
     if(!r.ok)throw new Error('сервер '+r.status);rData=await r.json();store('tr_rate2',rData);rStat='ok';rDraw()}catch(e){rStat='ошибка: '+(e&&e.message||'нет связи');rDraw(true)}finally{rBusy=false}}
 function topLoad(){if(!rSub)rSub=SK;rDraw();rPost()}
 document.querySelectorAll('#rSubj div').forEach(d=>d.onclick=()=>{rSub=d.dataset.s;rDraw()});
+document.querySelectorAll('#rMode div').forEach(d=>d.onclick=()=>{rMode=d.dataset.m;rDraw()});
 function rDraw(fail){
   const list=$('topList');if(!list||!rSub)return;
+  document.querySelectorAll('#rMode div').forEach(d=>d.classList.toggle('on',d.dataset.m===rMode));
+  $('rTest').classList.toggle('hide',rMode!=='test');$('rMar').style.display=rMode==='mar'?'':'none';
+  if(rMode==='mar'){rDrawMar(fail);return}
   document.querySelectorAll('#rSubj div').forEach(d=>d.classList.toggle('on',d.dataset.s===rSub));
   const s=rSub,mx=maxPts(s),D=rData&&rData.subjects&&rData.subjects[s],loc=(store('tr_sc')||{})[s];
   const me=D&&D.me||(loc&&loc.n?{best:loc.best,avg:Math.round(loc.sum/loc.n),n:loc.n}:null);
@@ -212,10 +225,21 @@ function rDraw(fail){
   $('myN').textContent=me?'Тестов: '+me.n:'Пройди тест по этому предмету — и появишься в рейтинге.';
   if(rData&&document.activeElement!==$('nickIn'))$('nickIn').value=rData.nick||'';
   if(rData)$('showIn').checked=rData.show!==false;
-  if(!D){$('rVer').textContent='Версия 19 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
+  if(!D){$('rVer').textContent='Версия 20 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.n?(['🥇','🥈','🥉'][r.place-1]||r.place):'·'}</span><span class="nm">${esc(r.nick)}${r.me?' (ты)':''}</span><span class="c"><b>${r.n?r.best+'%':'—'}</b></span><span class="c">${r.n?r.avg+'%':'—'}</span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
-  $('rVer').textContent='Версия 19 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 20 · связь с рейтингом: '+rStat;
   list.insertAdjacentHTML('beforeend',`<div class="goal" style="margin-top:6px">Место — по лучшему результату, при равенстве — по среднему.</div>`+(fail?'<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>':''));
+}
+function rDrawMar(fail){
+  const list=$('topList'),s=rSub,D=rData&&rData.marathon&&rData.marathon[s],loc=(store('tr_mar')||{})[s];
+  document.querySelectorAll('#rSubj div').forEach(d=>d.classList.toggle('on',d.dataset.s===s));
+  const me=D&&D.me||loc||null;
+  $('mmPlace').textContent=D&&D.place?D.place+' из '+D.total:'—';
+  $('mmKnow').textContent=me?me.pct+'%':'—';$('mmTime').textContent=me?fmt(me.ms):'—';
+  $('mmN').textContent=me?'Полных марафонов: '+me.runs:'В таблицу попадает полный марафон по всем вопросам предмета (набор «Все вопросы», до конца).';
+  $('rVer').textContent='Версия 20 · связь с рейтингом: '+rStat;
+  if(!D){list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
+  list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Знаю</span><span class="c">Время</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm">${esc(r.nick)}${r.me?' (ты)':''}</span><span class="c"><b>${r.pct}%</b></span><span class="c">${fmt(r.ms)}</span></div>`).join('')+'<div class="goal" style="margin-top:6px">Место: больше «Знаю», при равенстве быстрее. «Знаю» ставишь сам, считай честно.</div>':'Пока никого. Пройди полный марафон — и ты первый.';
 }
 $('nickSave').onclick=async()=>{const b=$('nickSave'),n=$('nickIn').value.trim();await rPost({nick:n,show:$('showIn').checked});b.textContent='Сохранено ✓';setTimeout(()=>{b.textContent='Сохранить'},2000)};
 $('showIn').onchange=()=>rPost({show:$('showIn').checked});

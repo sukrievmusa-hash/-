@@ -120,3 +120,16 @@ create table if not exists mathrepeat.trainer (
 alter table mathrepeat.trainer enable row level security;
 revoke all on mathrepeat.trainer from anon, authenticated;
 create index if not exists trainer_updated_idx on mathrepeat.trainer (updated_at);
+
+-- отдельная таблица лидеров марафона (лучший полный прогон по предмету)
+create table if not exists mathrepeat.trainer_marathon (
+  device_id  text not null references mathrepeat.trainer (device_id) on delete cascade,
+  subject    text not null check (subject in ('ikt','math','phys')),
+  pct        int  not null check (pct between 0 and 100),
+  ms         int  not null check (ms between 1000 and 86400000),
+  runs       int  not null default 1,
+  updated_at timestamptz not null default now(),
+  primary key (device_id, subject)
+);
+alter table mathrepeat.trainer_marathon enable row level security;
+revoke all on mathrepeat.trainer_marathon from anon, authenticated;

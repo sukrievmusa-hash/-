@@ -44,6 +44,17 @@ async function trainer(b: Record<string, unknown>) {
       values (${id}::text, ${s}::text, ${best}::int, ${sum}::int, ${n}::int)
       on conflict (device_id, subject) do update set best = excluded.best, sum = excluded.sum, n = excluded.n, updated_at = now()`;
   }
+  const mr = b.mar && typeof b.mar === "object" ? b.mar as Record<string, Record<string, unknown>> : {};
+  for (const s of SUBJECTS) {
+    const x = mr[s];
+    if (!x || typeof x !== "object") continue;
+    const pct = clamp(x.pct, 0, 100), ms = clamp(x.ms, 1000, 86_400_000), runs = clamp(x.runs, 1, 100000);
+    if (Number(x.ms) < 1000) continue;
+    await sql`
+      insert into mathrepeat.trainer_marathon (device_id, subject, pct, ms, runs)
+      values (${id}::text, ${s}::text, ${pct}::int, ${ms}::int, ${runs}::int)
+      on conflict (device_id, subject) do update set pct = excluded.pct, ms = excluded.ms, runs = excluded.runs, updated_at = now()`;
+  }
   if (Math.random() < 0.02) await sql`delete from mathrepeat.trainer where updated_at < now() - interval '120 days'`;
 
   const me = (await sql`select nick, show_top from mathrepeat.trainer where device_id = ${id}::text`)[0];
@@ -69,7 +80,23 @@ async function trainer(b: Record<string, unknown>) {
       me: mine && mine.n > 0 ? { best: mine.best, avg: Math.round(mine.sum / mine.n), n: mine.n } : null,
     };
   }
-  return json({ nick: me?.nick ?? "", show: me?.show_top ?? true, subjects });
+  // отдельная таблица марафона: только полные прогоны по всем вопросам; выше тот, у кого больше «Знаю», при равенстве быстрее
+  const marathon: Record<string, unknown> = {};
+  for (const s of SUBJECTS) {
+    const rows = await sql`
+      select t.device_id, t.nick, t.show_top, x.pct, x.ms, x.runs
+      from mathrepeat.trainer_marathon x join mathrepeat.trainer t using (device_id)
+      where x.subject = ${s}::text and (t.show_top or t.device_id = ${id}::text)
+      order by x.pct desc, x.ms asc, t.created_at`;
+    const board = rows.filter((r) => r.show_top);
+    const row = (r: typeof rows[number], i: number) => ({ place: i + 1, nick: r.nick, pct: r.pct, ms: r.ms, runs: r.runs, me: r.device_id === id });
+    const top = board.slice(0, 30).map(row);
+    const mine = rows.find((r) => r.device_id === id);
+    const place = mine && mine.show_top ? board.findIndex((r) => r.device_id === id) + 1 : 0;
+    if (place > 30) top.push(row(mine!, place - 1));
+    marathon[s] = { top, total: board.length, place, me: mine ? { pct: mine.pct, ms: mine.ms, runs: mine.runs } : null };
+  }
+  return json({ nick: me?.nick ?? "", show: me?.show_top ?? true, subjects, marathon });
 }
 
 Deno.serve(async (req: Request) => {
