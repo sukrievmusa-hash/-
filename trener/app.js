@@ -13,15 +13,16 @@ function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>
 function fx(s){return esc(s).replace(/\[\[f:([^\]]+)\]\]/g,(_,p)=>{const [n,w,h,v]=p.split(','),k=1.2,u=`url(../ses1/f/${n}.svg)`;
   return `<span class="fimg" style="-webkit-mask-image:${u};mask-image:${u};width:${w*k}em;height:${h*k}em;vertical-align:${v*k}em"></span>`}).replace(/\[\[i:([^,\]]+),(\d+),(\d+)(,b)?\]\]/g,(_,f,w,h,b)=>`<img class="pimg${b?' big':''}" src="fiz/${f}" style="width:${w/100*(b?1.1:1.25)}em;height:auto" alt="">`).replace(/\n/g,'<br>')}
 
-function show(v){['home','quiz','res','rules','study','drill','top'].forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
-  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v||(v==='quiz'||v==='res')&&t.dataset.v==='home'));window.scrollTo(0,0)}
-document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{if(t.dataset.v==='home'&&S&&!S.done){show('quiz');return} show(t.dataset.v);if(t.dataset.v==='drill')mOpen();if(t.dataset.v==='top')topLoad()});
+function show(v){['home','quiz','res','rules','study','mar','top'].forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v||(v==='quiz'||v==='res')&&t.dataset.v===((S&&S.marathon)?'mar':'home')));
+  if(S&&S.marathon&&!S.done){if(v==='quiz'){if(!S.since)S.since=Date.now()}else marSave()}window.scrollTo(0,0)}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{const v=t.dataset.v;if(S&&!S.done&&!S.marathon&&(v==='home'||v==='mar')){show('quiz');return}if(S&&!S.done&&S.marathon&&(v==='mar')){show('quiz');return} show(v);if(v==='mar')marRender();if(t.dataset.v==='top')topLoad()});
 function renderHist(){const h=store(K('hist'))||[];$('hist').textContent=h.length?h.slice(-5).map(x=>x+'%').join(' · '):'—'}
 
 /* ---------- предмет */
 function setSubject(k){
-  if(S&&!S.done){show('quiz');return}
-  if(M&&!M.fin&&mView==='run'){show('drill');return}
+  if(S&&!S.done&&!S.marathon){show('quiz');return}
+  if(S&&S.marathon&&!S.done){marPause();marSave();S=null;clearInterval(TI)}
   SK=k;store('tr_subj',k);SUB=(window.SUBJECTS||{})[k];
   document.querySelectorAll('#subj div').forEach(d=>d.classList.toggle('on',d.dataset.s===k));
   $('sName').textContent=(document.querySelector('#subj div[data-s='+k+']')||{}).textContent||'';
@@ -35,8 +36,7 @@ function setSubject(k){
   $('rules').innerHTML=`<div class="card goal" style="margin-top:0">Короткие шпаргалки по темам банка: формулы и признаки, по которым находится правильный вариант.</div>`+
    Object.entries(TOPICS).map(([t,T])=>`<details><summary>${T.ru} <span class="goal">· ${BANK.filter(q=>q.t===t).length} вопр.</span></summary><div class="rule">${T.long}</div></details>`).join('');
   $('sTopic').innerHTML='<option value="">Все темы</option>'+Object.entries(TOPICS).map(([t,T])=>`<option value="${t}">${T.ru}</option>`).join('');
-  $('dSet').innerHTML=SUB.drill.map(([v,l,f])=>`<option value="${v}">${l} (${BANK.filter(f).length})</option>`).join('');
-  renderHist();renderStudy();M=null;clearInterval(MT);mShow('setup');show('home');
+  renderHist();renderStudy();marRender();show('home');
 }
 document.querySelectorAll('#subj div').forEach(d=>d.onclick=()=>setSubject(d.dataset.s));
 
@@ -51,11 +51,14 @@ function pick(){
 }
 $('start').onclick=startQuiz;$('again').onclick=startQuiz;$('home2').onclick=()=>{renderHist();show('home')};
 function startQuiz(){
+  $('finish').textContent='Завершить тест';
   const qs=pick().map(q=>({...q,order:shuffle(q.o.map((_,i)=>i))}));
   S={qs,ans:Array(qs.length).fill(null),i:0,end:Date.now()+cfg().min*60000,instant:$('instant').checked,done:false};
   clearInterval(TI);TI=setInterval(tick,500);tick();show('quiz');renderQ();
 }
-function tick(){if(!S||S.done)return;const ms=S.end-Date.now();if(ms<=0){finish(true);return}
+function tick(){if(!S||S.done)return;
+  if(S.marathon){$('timer').textContent=fmtT(marElapsed());$('timer').classList.remove('low');return}
+  const ms=S.end-Date.now();if(ms<=0){finish(true);return}
   const m=Math.floor(ms/60000),s=Math.floor(ms/1000)%60;$('timer').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;$('timer').classList.toggle('low',ms<5*60000)}
 function renderQ(){
   const q=S.qs[S.i],N=S.qs.length;
@@ -66,31 +69,37 @@ function renderQ(){
   const a=S.ans[S.i],reveal=S.instant&&a!==null;
   $('opts').innerHTML=q.order.map((oi,k)=>{let c='opt';if(a===oi)c+=' sel';if(reveal){if(oi===0)c+=' ok';else if(a===oi)c+=' no'}
     return `<button class="${c}" data-o="${oi}"><span class="l">${LET[k]})</span>${fx(q.o[oi])}</button>`}).join('');
-  document.querySelectorAll('#opts .opt').forEach(b=>b.onclick=()=>{if(S.instant&&S.ans[S.i]!==null)return;S.ans[S.i]=+b.dataset.o;renderQ()});
+  document.querySelectorAll('#opts .opt').forEach(b=>b.onclick=()=>{if(S.instant&&S.ans[S.i]!==null)return;S.ans[S.i]=+b.dataset.o;if(S.marathon)marSave(),S.since=S.since||Date.now();renderQ()});
   $('qexp').innerHTML=reveal?expHTML(q,a):'';
   $('prev').disabled=S.i===0;$('next').textContent=S.i===N-1?'Завершить ✓':'Далее →';
   $('prog').style.width=(S.ans.filter(x=>x!==null).length/N*100)+'%';
-  $('nav').innerHTML=S.qs.map((x,k)=>{let c='';const v=S.ans[k];if(v!==null)c=S.instant?(v===0?'ok':'no'):'ans';if(k===S.i)c+=' cur';return `<span class="${c}" data-k="${k}">${k+1}</span>`}).join('');
+  $('nav').innerHTML=S.marathon?'':S.qs.map((x,k)=>{let c='';const v=S.ans[k];if(v!==null)c=S.instant?(v===0?'ok':'no'):'ans';if(k===S.i)c+=' cur';return `<span class="${c}" data-k="${k}">${k+1}</span>`}).join('');
   document.querySelectorAll('#nav span').forEach(s=>s.onclick=()=>{S.i=+s.dataset.k;renderQ()});
 }
 function expHTML(q,a){const ok=a===0,T=TOPICS[q.t];
   return `<div class="exp ${ok?'':'wrong'}"><b>${ok?'✅ Верно':'❌ Неверно'}</b> — правильно: <b>${fx(q.o[0])}</b><div style="margin-top:6px"><b>Шпаргалка (${T.ru}):</b> ${esc(T.short)}</div></div>`}
-$('prev').onclick=()=>{if(S.i>0){S.i--;renderQ()}};
-$('next').onclick=()=>{if(S.i<S.qs.length-1){S.i++;renderQ()}else finish(false)};
-$('finish').onclick=()=>{const b=$('finish');const left=S.ans.filter(x=>x===null).length;if(left&&!b.dataset.sure){b.dataset.sure=1;b.textContent=`Без ответа: ${left}. Нажми ещё раз, чтобы завершить`;setTimeout(()=>{delete b.dataset.sure;b.textContent='Завершить тест'},4000);return}finish(false)};
+$('prev').onclick=()=>{if(S.i>0){S.i--;renderQ();if(S.marathon)marSave2()}};
+$('next').onclick=()=>{if(S.i<S.qs.length-1){S.i++;renderQ();if(S.marathon)marSave2()}else finish(false)};
+function marSave2(){const s=S.since;marSave();S.since=s||Date.now()}
+$('finish').onclick=()=>{const b=$('finish');if(S.marathon){const left=S.ans.filter(x=>x===null).length;if(left&&!b.dataset.sure){b.dataset.sure=1;b.textContent=`Без ответа: ${left}. Нажми ещё раз — подсчитаю по отвеченным`;setTimeout(()=>{delete b.dataset.sure;b.textContent='Завершить марафон'},4000);return}delete b.dataset.sure;b.textContent='Завершить марафон';finish(false);return}const left=S.ans.filter(x=>x===null).length;if(left&&!b.dataset.sure){b.dataset.sure=1;b.textContent=`Без ответа: ${left}. Нажми ещё раз, чтобы завершить`;setTimeout(()=>{delete b.dataset.sure;b.textContent='Завершить тест'},4000);return}finish(false)};
 function finish(timeout){
-  if(S.done)return;S.done=true;clearInterval(TI);
+  if(S.done)return;
+  if(S.marathon&&!S.ans.some(x=>x!==null)){marSave();show('mar');marRender();return}
+  let marMs=0,marAll=0;
+  if(S.marathon){marPause();marMs=S.el;marAll=S.qs.length;if(!S.ans.some(x=>x===null))marBoard(marMs);const keep=S.qs.map((q,k)=>k).filter(k=>S.ans[k]!==null);S.qs=keep.map(k=>S.qs[k]);S.ans=keep.map(k=>S.ans[k])}
+  S.done=true;clearInterval(TI);
   const N=S.qs.length,ok=S.qs.filter((q,k)=>S.ans[k]===0).length;let tot=0,got=0;S.qs.forEach((q,k)=>{tot+=WT[q.d];if(S.ans[k]===0)got+=WT[q.d]});const pct=Math.round(got/tot*100);
-  const h=store(K('hist'))||[];h.push(pct);store(K('hist'),h.slice(-20));scAdd(SK,pct);
+  if(!S.marathon){const h=store(K('hist'))||[];h.push(pct);store(K('hist'),h.slice(-20));scAdd(SK,pct)}
   const st=store(K('topic'))||{};S.qs.forEach((q,k)=>{const s=st[q.t]||{n:0,ok:0};s.n++;if(S.ans[k]===0)s.ok++;st[q.t]=s});store(K('topic'),st);
   $('rpct').textContent=pct+'%';$('rpct').style.color=pct>=60?'var(--e)':'var(--bad)';
   const need=Math.ceil(tot*0.6)-got;
-  $('rtxt').innerHTML=`${got} из ${tot} баллов · ${ok} из ${N} вопросов верно${timeout?' · время вышло':''}<br>${pct>=60?'Цель 60% достигнута 🎯':`До цели не хватает ${need} б. (≈ ${Math.ceil(need/3)} сложных или ${need} лёгких)`}`;
+  $('rtxt').innerHTML=`${got} из ${tot} баллов · ${ok} из ${N} вопросов верно${timeout?' · время вышло':''}${S.marathon?`<br>Марафон: время <b>${fmtT(marMs)}</b> · отвечено ${N} из ${marAll}`:''}<br>${pct>=60?'Цель 60% достигнута 🎯':`До цели не хватает ${need} б. (≈ ${Math.ceil(need/3)} сложных или ${need} лёгких)`}`;
   const by=f=>{const m={};S.qs.forEach((q,k)=>{const key=f(q);m[key]=m[key]||{n:0,ok:0};m[key].n++;if(S.ans[k]===0)m[key].ok++});return m};
   const bd=by(q=>q.d);$('rdiff').innerHTML=['e','m','h'].map(d=>bd[d]?`<tr><td><span class="badge d-${d}">${ST[d]} · ${WT[d]} б.</span></td><td>${bd[d].ok} / ${bd[d].n} вопр. = ${bd[d].ok*WT[d]} б.</td></tr>`:'').join('');
   const bt=by(q=>q.t);$('rtop').innerHTML=Object.entries(bt).sort((a,b)=>a[1].ok/a[1].n-b[1].ok/b[1].n).map(([t,v])=>`<tr><td style="color:${v.ok/v.n<0.6?'var(--bad)':'inherit'}">${TOPICS[t].ru}</td><td>${v.ok} / ${v.n}</td></tr>`).join('');
   const ms=S.qs.map((q,k)=>[q,S.ans[k]]).filter(([q,a])=>a!==0);
   $('rmist').innerHTML=ms.length?ms.map(([q,a])=>`<div class="mist"><div style="font-weight:600">№${q.n}. ${fx(q.q)}</div>${a!==null?`<div class="w">${fx(q.o[a])}</div>`:'<div class="goal">нет ответа</div>'}<div class="c">✓ ${fx(q.o[0])}</div><div class="goal">${esc(TOPICS[q.t].short)}</div></div>`).join(''):'<p>Ошибок нет 👏</p>';
+  if(S.marathon){store(K('marlast'),{pct,ms:marMs,n:N});store(K('mar'),null)}
   show('res');renderHist();
 }
 
@@ -101,64 +110,32 @@ function renderStudy(){const t=$('sTopic').value,d=$('sDiff').value;
 }
 $('sTopic').onchange=renderStudy;$('sDiff').onchange=renderStudy;
 
-/* ---------- марафон: все вопросы набора подряд, секундомер; после ответа «Знаю» / «Не знаю» */
-let M=null,MT=null,mView='setup';
-const MK=()=>K('marathon');
-const fmt=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');return (h?h+':'+p(m):p(m))+':'+p(x)};
-function mDeck(){const v=$('dSet').value,f=(SUB.drill.find(x=>x[0]===v)||SUB.drill[0])[2];return BANK.filter(f)}
-function mShow(v){mView=v;$('mSetup').classList.toggle('hide',v!=='setup');$('mRun').classList.toggle('hide',v!=='run');$('mRes').classList.toggle('hide',v!=='res')}
-function mSetupView(){
-  mShow('setup');if(!SUB)return;
-  $('mCount').textContent=`В наборе ${mDeck().length} вопросов. Пройдёшь все подряд — секундомер покажет время.`;
-  const h=store(MK())||[];
-  $('mHist').innerHTML=h.length?h.slice(-5).reverse().map(x=>`${x.d} · знаю ${x.ok} из ${x.n} · ${fmt(x.sec)}`).join('<br>'):'—';
+/* ---------- марафон: все вопросы предмета подряд, секундомер; прогресс сохраняется, можно прерваться */
+const fmtT=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(c).padStart(2,'0')};
+const marElapsed=()=>S.el+(S.since?Date.now()-S.since:0);
+function marPause(){if(S&&S.marathon&&!S.done&&S.since){S.el+=Date.now()-S.since;S.since=null}}
+function marSave(){if(!S||!S.marathon||S.done)return;marPause();store(K('mar'),{ids:S.qs.map(q=>q.n),ans:S.ans,i:S.i,el:S.el})}
+function marRender(){
+  if(!SUB)return;const sv=store(K('mar')),done=sv?sv.ans.filter(x=>x!==null).length:0,last=store(K('marlast'));
+  $('marTitle').textContent='Марафон: все '+BANK.length+' вопросов подряд';
+  $('marInfo').textContent='Вопросы идут в случайном порядке, наверху секундомер. Можно прерваться в любой момент: прогресс сохранится, а время на паузе, пока ты не вернёшься.';
+  $('marSaved').classList.toggle('hide',!sv);$('marSaved').innerHTML=sv?`Сохранён марафон: отвечено <b>${done}</b> из ${sv.ids.length} · время <b>${fmtT(sv.el)}</b>`:'';
+  $('marGo').textContent=sv?'Продолжить':'Начать марафон';$('marNew').classList.toggle('hide',!sv);
+  $('marLast').textContent=last?`Прошлый марафон: ${last.pct}% за ${fmtT(last.ms)} (отвечено ${last.n})`:'';
 }
-function mOpen(){if(!SUB)return;if(M&&!M.closed){if(M.fin)mShow('res');else{mShow('run');mRender()}return}mSetupView()}
-function mStart(list){
-  if(!list.length){alert('В наборе нет вопросов');return}
-  clearInterval(MT);
-  const qs=$('mShuf').checked?shuffle(list):list.slice();
-  M={qs,i:0,res:[],shown:false,fin:false,t0:Date.now(),t1:0};
-  MT=setInterval(mTick,500);
-  show('drill');mShow('run');mRender();mTick();
+function marStart(fresh){
+  let sv=fresh?null:store(K('mar'));let qs,ans,i=0,el=0;
+  if(sv){const by=Object.fromEntries(BANK.map(q=>[q.n,q]));qs=sv.ids.map(n=>by[n]).filter(Boolean);if(qs.length===sv.ids.length&&qs.length){ans=sv.ans;i=Math.min(sv.i,qs.length-1);el=sv.el}else sv=null}
+  if(!sv){qs=shuffle(BANK);ans=Array(qs.length).fill(null)}
+  qs=qs.map(q=>({...q,order:shuffle(q.o.map((_,k)=>k))}));
+  $('finish').textContent='Завершить марафон';
+  S={qs,ans,i,el,since:Date.now(),marathon:true,instant:$('instant').checked,done:false};
+  clearInterval(TI);TI=setInterval(tick,500);tick();show('quiz');renderQ();marSave();S.since=Date.now();
 }
-function mTick(){if(!M||M.fin)return;$('mTimer').textContent=fmt(Date.now()-M.t0)}
-function mRender(){
-  const q=M.qs[M.i],N=M.qs.length;
-  $('mNum').textContent=`${M.i+1}/${N}`;
-  $('mTag').textContent=TOPICS[q.t].ru;
-  $('mProg').style.width=(M.i/N*100)+'%';
-  $('mCard').innerHTML=`<div class="row"><span class="badge d-${q.d}">${ST[q.d]} · ${WT[q.d]} б.</span><span class="goal">№${q.n}</span></div><div class="qtext">${fx(q.q)}</div>`+
-    (M.shown?`<div class="exp"><b>Ответ: ${fx(q.o[0])}</b><div class="goal" style="margin-top:6px">${esc(TOPICS[q.t].short)}</div></div>`:'');
-  $('mBtns').innerHTML=M.shown?'<button class="btn" id="mKnow">Знаю ✓</button><button class="btn sec" id="mNo">Не знаю ✗</button>':'<button class="btn" id="mShowA">Показать ответ</button>';
-  if(M.shown){$('mKnow').onclick=()=>mAnswer(true);$('mNo').onclick=()=>mAnswer(false)}
-  else $('mShowA').onclick=()=>{M.shown=true;mRender()};
-}
-function mAnswer(ok){M.res.push(ok);M.shown=false;M.i++;if(M.i>=M.qs.length)return mFinish();mRender()}
-function mFinish(){
-  if(!M||M.fin)return;
-  M.fin=true;M.t1=Date.now();clearInterval(MT);
-  const h=store(MK())||[];
-  h.push({d:new Date().toLocaleDateString('ru-RU'),n:M.res.length,ok:M.res.filter(Boolean).length,sec:M.t1-M.t0});
-  store(MK(),h.slice(-10));
-  marBoard();
-  mResult();mShow('res');
-}
-function mResult(){
-  const done=M.res.length,N=M.qs.length,known=M.res.filter(Boolean).length,sec=M.t1-M.t0;
-  const miss=M.qs.map((q,k)=>[q,M.res[k]]).filter(([q,r])=>r===false).map(([q])=>q);
-  const avg=done?Math.round(sec/done/1000):0;
-  $('mRes').innerHTML=`<div class="card" style="text-align:center"><div class="goal">Марафон окончен</div><div class="big">${fmt(sec)}</div>`+
-    `<div>Знаю: ${known} из ${done}${done<N?` · пройдено ${done} из ${N}`:''}</div><div class="goal" style="margin-top:4px">В среднем ${avg} с на вопрос</div></div>`+
-    `<div class="card"><b>Не знаю (${miss.length})</b><div style="margin-top:6px">${miss.length?miss.map(q=>`<div class="mist"><div class="qtext">${fx(q.q)}</div><div style="color:var(--e);font-weight:700">✓ ${fx(q.o[0])}</div></div>`).join(''):'Всё знаешь 👏'}</div></div>`+
-    `<div class="row"><button class="btn" id="mAgain">Ещё марафон</button>${miss.length?'<button class="btn sec" id="mMiss">Только «не знаю»</button>':''}<button class="btn sec" id="mBack">К настройкам</button></div>`;
-  $('mAgain').onclick=()=>mStart(mDeck());
-  if($('mMiss'))$('mMiss').onclick=()=>mStart(miss);
-  $('mBack').onclick=()=>{M.closed=true;mSetupView()};
-}
-$('mStart').onclick=()=>mStart(mDeck());
-$('mStop').onclick=()=>{if(!M||M.fin)return;const b=$('mStop');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно завершить? Нажми ещё раз';setTimeout(()=>{delete b.dataset.sure;b.textContent='Завершить марафон'},4000);return}delete b.dataset.sure;mFinish()};
-$('dSet').onchange=()=>mSetupView();
+$('marGo').onclick=()=>marStart(false);
+$('marNew').onclick=()=>{const b=$('marNew');if(!b.dataset.s){b.dataset.s=1;b.textContent='Точно? Прогресс пропадёт';setTimeout(()=>{delete b.dataset.s;b.textContent='Начать заново'},3500);return}delete b.dataset.s;b.textContent='Начать заново';store(K('mar'),null);marStart(true)};
+document.addEventListener('visibilitychange',()=>{if(S&&S.marathon&&!S.done){if(document.visibilityState==='hidden'){marSave()}else if(!$('v-quiz').classList.contains('hide')&&!S.since)S.since=Date.now()}});
+window.addEventListener('pagehide',marSave);
 
 /* ---------- установка как приложение: заметная кнопка; если браузер не даёт системного окна — показываем, как поставить вручную */
 let DP=null;
@@ -181,12 +158,12 @@ $('instHide').onclick=hideInst;
 window.addEventListener('appinstalled',hideInst);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-/* таблица лидеров марафона: в неё идёт только полный прогон по всем вопросам предмета (набор «Все вопросы», до конца) */
-function marBoard(){
-  if(!M||!M.fin||M.res.length!==BANK.length||M.qs.length!==BANK.length)return;
-  const sec=M.t1-M.t0;if(sec<1000)return;
-  const pct=Math.round(M.res.filter(Boolean).length/M.res.length*100),x=store('tr_mar')||{},o=x[SK];
-  if(!o)x[SK]={pct,ms:sec,runs:1};else{o.runs++;if(pct>o.pct||(pct===o.pct&&sec<o.ms)){o.pct=pct;o.ms=sec}}
+/* таблица лидеров марафона: в неё идёт только полный прогон по всем вопросам предмета (все вопросы, ответив на каждый) */
+function marBoard(ms){
+  if(!S||!S.marathon||S.qs.length!==BANK.length)return; // только полный марафон по всем вопросам предмета
+  if(ms<1000)return;
+  const pct=Math.round(S.ans.filter(x=>x===0).length/S.qs.length*100),x=store('tr_mar')||{},o=x[SK];
+  if(!o)x[SK]={pct,ms,runs:1};else{o.runs++;if(pct>o.pct||(pct===o.pct&&ms<o.ms)){o.pct=pct;o.ms=ms}}
   store('tr_mar',x);rSync();
 }
 /* ---------- рейтинг по предметам: место, лучший и средний балл; без регистрации, включён у всех по умолчанию */
@@ -225,9 +202,9 @@ function rDraw(fail){
   $('myN').textContent=me?'Тестов: '+me.n:'Пройди тест по этому предмету — и появишься в рейтинге.';
   if(rData&&document.activeElement!==$('nickIn'))$('nickIn').value=rData.nick||'';
   if(rData)$('showIn').checked=rData.show!==false;
-  if(!D){$('rVer').textContent='Версия 20 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
+  if(!D){$('rVer').textContent='Версия 21 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.n?(['🥇','🥈','🥉'][r.place-1]||r.place):'·'}</span><span class="nm">${esc(r.nick)}${r.me?' (ты)':''}</span><span class="c"><b>${r.n?r.best+'%':'—'}</b></span><span class="c">${r.n?r.avg+'%':'—'}</span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
-  $('rVer').textContent='Версия 20 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 21 · связь с рейтингом: '+rStat;
   list.insertAdjacentHTML('beforeend',`<div class="goal" style="margin-top:6px">Место — по лучшему результату, при равенстве — по среднему.</div>`+(fail?'<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>':''));
 }
 function rDrawMar(fail){
@@ -235,11 +212,11 @@ function rDrawMar(fail){
   document.querySelectorAll('#rSubj div').forEach(d=>d.classList.toggle('on',d.dataset.s===s));
   const me=D&&D.me||loc||null;
   $('mmPlace').textContent=D&&D.place?D.place+' из '+D.total:'—';
-  $('mmKnow').textContent=me?me.pct+'%':'—';$('mmTime').textContent=me?fmt(me.ms):'—';
-  $('mmN').textContent=me?'Полных марафонов: '+me.runs:'В таблицу попадает полный марафон по всем вопросам предмета (набор «Все вопросы», до конца).';
-  $('rVer').textContent='Версия 20 · связь с рейтингом: '+rStat;
+  $('mmKnow').textContent=me?me.pct+'%':'—';$('mmTime').textContent=me?fmtT(me.ms):'—';
+  $('mmN').textContent=me?'Полных марафонов: '+me.runs:'В таблицу попадает полный марафон по всем вопросам предмета (все вопросы, ответив на каждый).';
+  $('rVer').textContent='Версия 21 · связь с рейтингом: '+rStat;
   if(!D){list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
-  list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Знаю</span><span class="c">Время</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm">${esc(r.nick)}${r.me?' (ты)':''}</span><span class="c"><b>${r.pct}%</b></span><span class="c">${fmt(r.ms)}</span></div>`).join('')+'<div class="goal" style="margin-top:6px">Место: больше «Знаю», при равенстве быстрее. «Знаю» ставишь сам, считай честно.</div>':'Пока никого. Пройди полный марафон — и ты первый.';
+  list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Верно</span><span class="c">Время</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm">${esc(r.nick)}${r.me?' (ты)':''}</span><span class="c"><b>${r.pct}%</b></span><span class="c">${fmtT(r.ms)}</span></div>`).join('')+'<div class="goal" style="margin-top:6px">Место: больше верных ответов, при равенстве быстрее.</div>':'Пока никого. Пройди полный марафон — и ты первый.';
 }
 $('nickSave').onclick=async()=>{const b=$('nickSave'),n=$('nickIn').value.trim();await rPost({nick:n,show:$('showIn').checked});b.textContent='Сохранено ✓';setTimeout(()=>{b.textContent='Сохранить'},2000)};
 $('showIn').onchange=()=>rPost({show:$('showIn').checked});
