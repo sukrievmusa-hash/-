@@ -110,12 +110,12 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
 <div class="subj" id="subj"><div data-s="ikt" class="on">ИКТ</div><div data-s="math">Математика</div><div data-s="phys">Физика</div></div>
 <div class="sub" id="sub"></div>
 
-<div class="card hide" id="noBank"><b>Физика — скоро</b><p class="goal" style="margin-bottom:0">Вопросов по физике пока нет. Как только будет файл преподавателя, здесь появится такой же тренажёр: тест на 20 вопросов, зубрёжка, шпаргалки по темам и все вопросы.</p></div>
+<div class="card hide" id="noBank"><b>Физика — скоро</b><p class="goal" style="margin-bottom:0">Вопросов по физике пока нет. Как только будет файл преподавателя, здесь появится такой же тренажёр: тест на 20 вопросов, марафон по всем вопросам с таймером, шпаргалки по темам и все вопросы.</p></div>
 
 <div id="main">
 <div class="tabs" id="tabs">
  <div class="tab on" data-v="home">Тест</div>
- <div class="tab" data-v="drill">Зубрёжка</div>
+ <div class="tab" data-v="drill">Марафон</div>
  <div class="tab" data-v="rules">Шпаргалки</div>
  <div class="tab" data-v="study">Все вопросы</div>
  <div class="tab" data-v="top">Рейтинг</div>
@@ -170,15 +170,31 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
  <div class="row"><button class="btn" id="again">Новый тест</button><button class="btn sec" id="home2">На главную</button></div>
 </div>
 
-<!-- DRILL -->
+<!-- MARATHON -->
 <div id="v-drill" class="hide">
- <div class="card">
-  <div class="row"><select id="dSet"></select><button class="btn sec small" id="dReset">Сбросить</button></div>
-  <div class="bar"><i id="dProg" style="width:0"></i></div>
-  <div class="goal" id="dStat"></div>
+ <div id="mSetup">
+  <div class="card">
+   <div class="row"><select id="dSet"></select></div>
+   <label class="chk"><input type="checkbox" id="mShuf" checked> Перемешать вопросы</label>
+   <div class="goal" id="mCount"></div>
+   <div class="row" style="margin-top:8px"><button class="btn" id="mStart">Старт марафона</button></div>
+   <p class="goal" style="margin-bottom:0">Марафон — все вопросы набора подряд. Секундомер идёт с первого вопроса до конца. После каждого ответа отмечай «Знаю» или «Не знаю».</p>
+  </div>
+  <div class="card"><b>Последние марафоны</b><div id="mHist" class="goal" style="margin-top:6px">—</div></div>
  </div>
- <div class="card" id="dCard"></div>
- <div class="row" id="dBtns"></div>
+ <div id="mRun" class="hide">
+  <div class="top">
+   <div class="row" style="justify-content:space-between">
+    <div><b id="mNum"></b> <span class="tag" id="mTag"></span></div>
+    <div class="timer" id="mTimer">00:00</div>
+   </div>
+   <div class="bar"><i id="mProg" style="width:0"></i></div>
+  </div>
+  <div class="card" id="mCard"></div>
+  <div class="row" id="mBtns"></div>
+  <button class="btn sec small" id="mStop">Завершить марафон</button>
+ </div>
+ <div id="mRes" class="hide"></div>
 </div>
 <!-- TOP -->
 <div id="v-top" class="hide">
@@ -217,6 +233,6 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
 <script src="math.js?v=1"></script>
 <script src="ikt.js?v=1"></script>
 <script src="phys.js?v=2"></script>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>

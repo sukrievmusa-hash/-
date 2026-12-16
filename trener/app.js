@@ -15,12 +15,13 @@ function fx(s){return esc(s).replace(/\[\[f:([^\]]+)\]\]/g,(_,p)=>{const [n,w,h,
 
 function show(v){['home','quiz','res','rules','study','drill','top'].forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v||(v==='quiz'||v==='res')&&t.dataset.v==='home'));window.scrollTo(0,0)}
-document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{if(t.dataset.v==='home'&&S&&!S.done){show('quiz');return} show(t.dataset.v);if(t.dataset.v==='drill')dRender();if(t.dataset.v==='top')topLoad()});
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{if(t.dataset.v==='home'&&S&&!S.done){show('quiz');return} show(t.dataset.v);if(t.dataset.v==='drill')mOpen();if(t.dataset.v==='top')topLoad()});
 function renderHist(){const h=store(K('hist'))||[];$('hist').textContent=h.length?h.slice(-5).map(x=>x+'%').join(' · '):'—'}
 
 /* ---------- предмет */
 function setSubject(k){
   if(S&&!S.done){show('quiz');return}
+  if(M&&!M.fin&&mView==='run'){show('drill');return}
   SK=k;store('tr_subj',k);SUB=(window.SUBJECTS||{})[k];
   document.querySelectorAll('#subj div').forEach(d=>d.classList.toggle('on',d.dataset.s===k));
   $('sName').textContent=(document.querySelector('#subj div[data-s='+k+']')||{}).textContent||'';
@@ -35,7 +36,7 @@ function setSubject(k){
    Object.entries(TOPICS).map(([t,T])=>`<details><summary>${T.ru} <span class="goal">· ${BANK.filter(q=>q.t===t).length} вопр.</span></summary><div class="rule">${T.long}</div></details>`).join('');
   $('sTopic').innerHTML='<option value="">Все темы</option>'+Object.entries(TOPICS).map(([t,T])=>`<option value="${t}">${T.ru}</option>`).join('');
   $('dSet').innerHTML=SUB.drill.map(([v,l,f])=>`<option value="${v}">${l} (${BANK.filter(f).length})</option>`).join('');
-  renderHist();renderStudy();dCur=null;dShown=false;show('home');
+  renderHist();renderStudy();M=null;clearInterval(MT);mShow('setup');show('home');
 }
 document.querySelectorAll('#subj div').forEach(d=>d.onclick=()=>setSubject(d.dataset.s));
 
@@ -100,38 +101,63 @@ function renderStudy(){const t=$('sTopic').value,d=$('sDiff').value;
 }
 $('sTopic').onchange=renderStudy;$('sDiff').onchange=renderStudy;
 
-/* ---------- зубрёжка: «Знаю» 3 раза подряд = выучено */
-let dCur=null,dShown=false;
-const dKey=q=>'d'+q.n;
-function dBox(q){const s=store(K('drill'))||{};return s[dKey(q)]||0}
-function dSetBox(q,b){const s=store(K('drill'))||{};s[dKey(q)]=b;store(K('drill'),s)}
-function deck(){const v=$('dSet').value,f=(SUB.drill.find(x=>x[0]===v)||SUB.drill[0])[2];return BANK.filter(f)}
-function dNext(){
-  const s=store(K('drill'))||{};const open=deck().filter(q=>(s[dKey(q)]||0)<3);
-  if(!open.length){dCur=null;return}
-  const learning=open.filter(q=>(s[dKey(q)]||0)>0),weak=open.filter(q=>s[dKey(q)]===0);
-  const fresh=open.filter(q=>s[dKey(q)]===undefined).sort((a,b)=>WT[a.d]-WT[b.d]||a.n-b.n);
-  const pool=[...weak.slice(0,6),...learning.slice(0,6),...fresh.slice(0,2)];
-  let c=pool[Math.random()*pool.length|0];
-  if(dCur&&c&&c.n===dCur.n&&pool.length>1)c=pool.find(x=>x.n!==dCur.n);
-  dCur=c;
+/* ---------- марафон: все вопросы набора подряд, секундомер; после ответа «Знаю» / «Не знаю» */
+let M=null,MT=null,mView='setup';
+const MK=()=>K('marathon');
+const fmt=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');return (h?h+':'+p(m):p(m))+':'+p(x)};
+function mDeck(){const v=$('dSet').value,f=(SUB.drill.find(x=>x[0]===v)||SUB.drill[0])[2];return BANK.filter(f)}
+function mShow(v){mView=v;$('mSetup').classList.toggle('hide',v!=='setup');$('mRun').classList.toggle('hide',v!=='run');$('mRes').classList.toggle('hide',v!=='res')}
+function mSetupView(){
+  mShow('setup');if(!SUB)return;
+  $('mCount').textContent=`В наборе ${mDeck().length} вопросов. Пройдёшь все подряд — секундомер покажет время.`;
+  const h=store(MK())||[];
+  $('mHist').innerHTML=h.length?h.slice(-5).reverse().map(x=>`${x.d} · знаю ${x.ok} из ${x.n} · ${fmt(x.sec)}`).join('<br>'):'—';
 }
-function dRender(){
-  if(!SUB)return;const D=deck(),s=store(K('drill'))||{};
-  const done=D.filter(q=>(s[dKey(q)]||0)>=3).length;
-  $('dProg').style.width=(done/D.length*100)+'%';
-  $('dStat').textContent=`Выучено ${done} из ${D.length}. «Знаю» 3 раза подряд = выучено.`;
-  if(!dCur)dNext();
-  if(!dCur){$('dCard').innerHTML='<b>Всё выучено 🎉</b><div class="goal">Теперь проходи тесты на вкладке «Тест».</div>';$('dBtns').innerHTML='';return}
-  const q=dCur;
-  $('dCard').innerHTML=`<div class="row"><span class="badge d-${q.d}">${ST[q.d]} · ${WT[q.d]} б.</span><span class="tag">${TOPICS[q.t].ru}</span><span class="goal">№${q.n}</span></div><div class="qtext">${fx(q.q)}</div>`+
-   (dShown?`<div class="exp"><b>Ответ: ${fx(q.o[0])}</b><div class="goal" style="margin-top:6px">${esc(TOPICS[q.t].short)}</div></div>`:'');
-  $('dBtns').innerHTML=dShown?'<button class="btn" id="dKnow">Знаю ✓</button><button class="btn sec" id="dNo">Не знаю ✗</button>':'<button class="btn" id="dShow">Показать ответ</button>';
-  if(dShown){$('dKnow').onclick=()=>{dSetBox(q,dBox(q)+1);dShown=false;dCur=null;dRender()};$('dNo').onclick=()=>{dSetBox(q,0);dShown=false;dCur=null;dRender()}}
-  else $('dShow').onclick=()=>{dShown=true;dRender()};
+function mOpen(){if(!SUB)return;if(M&&!M.closed){if(M.fin)mShow('res');else{mShow('run');mRender()}return}mSetupView()}
+function mStart(list){
+  if(!list.length){alert('В наборе нет вопросов');return}
+  clearInterval(MT);
+  const qs=$('mShuf').checked?shuffle(list):list.slice();
+  M={qs,i:0,res:[],shown:false,fin:false,t0:Date.now(),t1:0};
+  MT=setInterval(mTick,500);
+  show('drill');mShow('run');mRender();mTick();
 }
-$('dSet').onchange=()=>{dCur=null;dShown=false;dRender()};
-$('dReset').onclick=()=>{const b=$('dReset');if(!b.dataset.s){b.dataset.s=1;b.textContent='Точно?';setTimeout(()=>{delete b.dataset.s;b.textContent='Сбросить'},3000);return}store(K('drill'),{});dCur=null;dShown=false;delete b.dataset.s;b.textContent='Сбросить';dRender()};
+function mTick(){if(!M||M.fin)return;$('mTimer').textContent=fmt(Date.now()-M.t0)}
+function mRender(){
+  const q=M.qs[M.i],N=M.qs.length;
+  $('mNum').textContent=`${M.i+1}/${N}`;
+  $('mTag').textContent=TOPICS[q.t].ru;
+  $('mProg').style.width=(M.i/N*100)+'%';
+  $('mCard').innerHTML=`<div class="row"><span class="badge d-${q.d}">${ST[q.d]} · ${WT[q.d]} б.</span><span class="goal">№${q.n}</span></div><div class="qtext">${fx(q.q)}</div>`+
+    (M.shown?`<div class="exp"><b>Ответ: ${fx(q.o[0])}</b><div class="goal" style="margin-top:6px">${esc(TOPICS[q.t].short)}</div></div>`:'');
+  $('mBtns').innerHTML=M.shown?'<button class="btn" id="mKnow">Знаю ✓</button><button class="btn sec" id="mNo">Не знаю ✗</button>':'<button class="btn" id="mShowA">Показать ответ</button>';
+  if(M.shown){$('mKnow').onclick=()=>mAnswer(true);$('mNo').onclick=()=>mAnswer(false)}
+  else $('mShowA').onclick=()=>{M.shown=true;mRender()};
+}
+function mAnswer(ok){M.res.push(ok);M.shown=false;M.i++;if(M.i>=M.qs.length)return mFinish();mRender()}
+function mFinish(){
+  if(!M||M.fin)return;
+  M.fin=true;M.t1=Date.now();clearInterval(MT);
+  const h=store(MK())||[];
+  h.push({d:new Date().toLocaleDateString('ru-RU'),n:M.res.length,ok:M.res.filter(Boolean).length,sec:M.t1-M.t0});
+  store(MK(),h.slice(-10));
+  mResult();mShow('res');
+}
+function mResult(){
+  const done=M.res.length,N=M.qs.length,known=M.res.filter(Boolean).length,sec=M.t1-M.t0;
+  const miss=M.qs.map((q,k)=>[q,M.res[k]]).filter(([q,r])=>r===false).map(([q])=>q);
+  const avg=done?Math.round(sec/done/1000):0;
+  $('mRes').innerHTML=`<div class="card" style="text-align:center"><div class="goal">Марафон окончен</div><div class="big">${fmt(sec)}</div>`+
+    `<div>Знаю: ${known} из ${done}${done<N?` · пройдено ${done} из ${N}`:''}</div><div class="goal" style="margin-top:4px">В среднем ${avg} с на вопрос</div></div>`+
+    `<div class="card"><b>Не знаю (${miss.length})</b><div style="margin-top:6px">${miss.length?miss.map(q=>`<div class="mist"><div class="qtext">${fx(q.q)}</div><div style="color:var(--e);font-weight:700">✓ ${fx(q.o[0])}</div></div>`).join(''):'Всё знаешь 👏'}</div></div>`+
+    `<div class="row"><button class="btn" id="mAgain">Ещё марафон</button>${miss.length?'<button class="btn sec" id="mMiss">Только «не знаю»</button>':''}<button class="btn sec" id="mBack">К настройкам</button></div>`;
+  $('mAgain').onclick=()=>mStart(mDeck());
+  if($('mMiss'))$('mMiss').onclick=()=>mStart(miss);
+  $('mBack').onclick=()=>{M.closed=true;mSetupView()};
+}
+$('mStart').onclick=()=>mStart(mDeck());
+$('mStop').onclick=()=>{if(!M||M.fin)return;const b=$('mStop');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно завершить? Нажми ещё раз';setTimeout(()=>{delete b.dataset.sure;b.textContent='Завершить марафон'},4000);return}delete b.dataset.sure;mFinish()};
+$('dSet').onchange=()=>mSetupView();
 
 /* ---------- установка как приложение: заметная кнопка; если браузер не даёт системного окна — показываем, как поставить вручную */
 let DP=null;
@@ -186,9 +212,9 @@ function rDraw(fail){
   $('myN').textContent=me?'Тестов: '+me.n:'Пройди тест по этому предмету — и появишься в рейтинге.';
   if(rData&&document.activeElement!==$('nickIn'))$('nickIn').value=rData.nick||'';
   if(rData)$('showIn').checked=rData.show!==false;
-  if(!D){$('rVer').textContent='Версия 18 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
+  if(!D){$('rVer').textContent='Версия 19 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.n?(['🥇','🥈','🥉'][r.place-1]||r.place):'·'}</span><span class="nm">${esc(r.nick)}${r.me?' (ты)':''}</span><span class="c"><b>${r.n?r.best+'%':'—'}</b></span><span class="c">${r.n?r.avg+'%':'—'}</span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
-  $('rVer').textContent='Версия 18 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 19 · связь с рейтингом: '+rStat;
   list.insertAdjacentHTML('beforeend',`<div class="goal" style="margin-top:6px">Место — по лучшему результату, при равенстве — по среднему.</div>`+(fail?'<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>':''));
 }
 $('nickSave').onclick=async()=>{const b=$('nickSave'),n=$('nickIn').value.trim();await rPost({nick:n,show:$('showIn').checked});b.textContent='Сохранено ✓';setTimeout(()=>{b.textContent='Сохранить'},2000)};
