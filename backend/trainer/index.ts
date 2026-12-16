@@ -59,8 +59,8 @@ async function trainer(b: Record<string, unknown>) {
   if (Math.random() < 0.02) await sql`delete from mathrepeat.trainer where updated_at < now() - interval '120 days'`;
 
   const me = (await sql`select nick, show_top from mathrepeat.trainer where device_id = ${id}::text`)[0];
-  // золотой ник: полный марафон, где неправильных меньше 20% (g от клиента; для старых записей — 81% и выше)
-  const goldSet = new Set((await sql`select distinct device_id from mathrepeat.trainer_marathon where g or pct >= 81`).map((r) => r.device_id as string));
+  // золотой ник: владелец зарезервированного ника (Муса) всегда; остальные — полный марафон, где неправильных меньше 20% (g от клиента; для старых записей — 81% и выше)
+  const goldSet = new Set((await sql`select device_id from mathrepeat.trainer_marathon where g or pct >= 81 union select device_id from mathrepeat.trainer_reserved`).map((r) => r.device_id as string));
   const subjects: Record<string, unknown> = {};
   for (const s of SUBJECTS) {
     // в таблице все участники (по умолчанию включены у всех); у кого нет тестов по предмету — внизу с прочерком
