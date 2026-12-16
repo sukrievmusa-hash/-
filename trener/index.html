@@ -135,6 +135,13 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
 /* кнопки: текст не выделяется при нажатии */
 .tab,.btn,.opt,.subj div,.nav span,.schip,.dtier,.ibtn,.ihide,summary,label.chk,button,.toprow{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 input,textarea{-webkit-user-select:text;user-select:text}
+
+/* плавные переходы */
+.tab,.btn,.opt,.subj div,.nav span,.schip,.dtier,.ibtn,.bar i,.card{transition:background-color .25s ease,color .25s ease,border-color .25s ease,box-shadow .25s ease,transform .15s ease,opacity .25s ease,width .35s ease}
+.tab:active,.btn:active,.opt:active,.subj div:active,.schip:active{transform:scale(.97)}
+#main>div:not(.hide),#v-top:not(.hide),.exp{animation:fadeIn .28s ease both}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01ms!important}}
 </style>
 </head>
 <body>
@@ -295,6 +302,6 @@ input,textarea{-webkit-user-select:text;user-select:text}
 <script src="math.js?v=1"></script>
 <script src="ikt.js?v=1"></script>
 <script src="phys.js?v=2"></script>
-<script src="app.js?v=43"></script>
+<script src="app.js?v=44"></script>
 </body>
 </html>
