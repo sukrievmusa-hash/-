@@ -181,6 +181,14 @@ function rDraw(fail){
 function weekStart(){const d=new Date();d.setDate(d.getDate()-6);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 $('nickSave').onclick=async()=>{const b=$('nickSave'),n=$('nickIn').value.trim();await rPost({nick:n,show:$('showIn').checked});b.textContent='Сохранено ✓';setTimeout(()=>{b.textContent='Сохранить'},2000)};
 $('showIn').onchange=()=>rPost({show:$('showIn').checked});
+/* один раз зачесть старые результаты (до рейтинга хранились только проценты тестов): оценка XP на сегодня */
+if(!store('tr_backfill')){
+  let est=0;
+  Object.keys(CFG).forEach(s=>{const c=CFG[s],mx=(c.e+2*c.m+3*c.h)*5;
+    (store('tr_'+s+'_hist')||[]).forEach(p=>{est+=Math.round(mx*(+p||0)/100)});
+    Object.values(store('tr_'+s+'_drill')||{}).forEach(b=>{est+=Math.min(+b||0,3)*3})});
+  store('tr_backfill',1);if(est>0)addXp(est);
+}
 rSync(); // при заходе: регистрируем устройство и обновляем очки (по умолчанию участвуют все)
 
 setSubject('ikt');
