@@ -167,12 +167,12 @@ if(!store('tr_backfill2')){ // один раз зачесть старые те�
   Object.keys(CFG).forEach(s=>{const h=store('tr_'+s+'_hist')||[];if(h.length&&!x[s])x[s]={best:Math.max(...h),sum:h.reduce((a,b)=>a+b,0),n:h.length}});
   store('tr_sc',x);store('tr_backfill2',1);
 }
-let rT=null,rBusy=false,rData=store('tr_rate2'),rSub=null;
+let rStat='…',rT=null,rBusy=false,rData=store('tr_rate2'),rSub=null;
 function rSync(extra){clearTimeout(rT);rT=setTimeout(()=>rPost(extra),extra?0:1200)}
 async function rPost(extra){
   if(rBusy){rSync(extra);return}rBusy=true;
   try{const r=await fetch(RAPI,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:devId(),scores:store('tr_sc')||{},...(extra||{})})});
-    if(!r.ok)throw 0;rData=await r.json();store('tr_rate2',rData);rDraw()}catch(e){rDraw(true)}finally{rBusy=false}}
+    if(!r.ok)throw new Error('сервер '+r.status);rData=await r.json();store('tr_rate2',rData);rStat='ok';rDraw()}catch(e){rStat='ошибка: '+(e&&e.message||'нет связи');rDraw(true)}finally{rBusy=false}}
 function topLoad(){if(!rSub)rSub=SK;rDraw();rPost()}
 document.querySelectorAll('#rSubj div').forEach(d=>d.onclick=()=>{rSub=d.dataset.s;rDraw()});
 function rDraw(fail){
@@ -186,8 +186,9 @@ function rDraw(fail){
   $('myN').textContent=me?'Тестов: '+me.n:'Пройди тест по этому предмету — и появишься в рейтинге.';
   if(rData&&document.activeElement!==$('nickIn'))$('nickIn').value=rData.nick||'';
   if(rData)$('showIn').checked=rData.show!==false;
-  if(!D){list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
+  if(!D){$('rVer').textContent='Версия 17 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.n?(['🥇','🥈','🥉'][r.place-1]||r.place):'·'}</span><span class="nm">${esc(r.nick)}${r.me?' (ты)':''}</span><span class="c"><b>${r.n?r.best+'%':'—'}</b></span><span class="c">${r.n?r.avg+'%':'—'}</span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
+  $('rVer').textContent='Версия 17 · связь с рейтингом: '+rStat;
   list.insertAdjacentHTML('beforeend',`<div class="goal" style="margin-top:6px">Место — по лучшему результату, при равенстве — по среднему.</div>`+(fail?'<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>':''));
 }
 $('nickSave').onclick=async()=>{const b=$('nickSave'),n=$('nickIn').value.trim();await rPost({nick:n,show:$('showIn').checked});b.textContent='Сохранено ✓';setTimeout(()=>{b.textContent='Сохранить'},2000)};
