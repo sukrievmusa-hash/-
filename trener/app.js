@@ -181,14 +181,14 @@ function rDraw(fail){
   const s=rSub,mx=maxPts(s),D=rData&&rData.subjects&&rData.subjects[s],loc=(store('tr_sc')||{})[s];
   const me=D&&D.me||(loc&&loc.n?{best:loc.best,avg:Math.round(loc.sum/loc.n),n:loc.n}:null);
   $('myPlace').textContent=D&&D.place?D.place+' из '+D.total:'—';
-  $('myBest').textContent=me?pts(s,me.best)+' из '+mx:'—';$('myBestP').textContent=me?me.best+'%':'';
-  $('myAvg').textContent=me?pts(s,me.avg)+' из '+mx:'—';$('myAvgP').textContent=me?me.avg+'%':'';
+  $('myBest').textContent=me?me.best+'%':'—';$('myBestP').textContent='';
+  $('myAvg').textContent=me?me.avg+'%':'—';$('myAvgP').textContent='';
   $('myN').textContent=me?'Тестов: '+me.n:'Пройди тест по этому предмету — и появишься в рейтинге.';
   if(rData&&document.activeElement!==$('nickIn'))$('nickIn').value=rData.nick||'';
   if(rData)$('showIn').checked=rData.show!==false;
   if(!D){list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
-  list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm">${esc(r.nick)}${r.me?' (ты)':''}</span><span class="c"><b>${pts(s,r.best)}</b> <small>${r.best}%</small></span><span class="c">${pts(s,r.avg)} <small>${r.avg}%</small></span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
-  list.insertAdjacentHTML('beforeend',`<div class="goal" style="margin-top:6px">Баллы из ${mx}. Место — по лучшему результату, при равенстве — по среднему.</div>`+(fail?'<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>':''));
+  list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm">${esc(r.nick)}${r.me?' (ты)':''}</span><span class="c"><b>${r.best}%</b></span><span class="c">${r.avg}%</span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
+  list.insertAdjacentHTML('beforeend',`<div class="goal" style="margin-top:6px">Место — по лучшему результату, при равенстве — по среднему.</div>`+(fail?'<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>':''));
 }
 $('nickSave').onclick=async()=>{const b=$('nickSave'),n=$('nickIn').value.trim();await rPost({nick:n,show:$('showIn').checked});b.textContent='Сохранено ✓';setTimeout(()=>{b.textContent='Сохранить'},2000)};
 $('showIn').onchange=()=>rPost({show:$('showIn').checked});
