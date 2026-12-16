@@ -49,20 +49,24 @@ async function trainer(b: Record<string, unknown>) {
   const me = (await sql`select nick, show_top from mathrepeat.trainer where device_id = ${id}::text`)[0];
   const subjects: Record<string, unknown> = {};
   for (const s of SUBJECTS) {
+    // в таблице все участники (по умолчанию включены у всех); у кого нет тестов по предмету — внизу с прочерком
     const rows = await sql`
-      select t.device_id, t.nick, t.show_top, x.best, x.sum, x.n
-      from mathrepeat.trainer_scores x join mathrepeat.trainer t using (device_id)
-      where x.subject = ${s}::text and x.n > 0 and (t.show_top or t.device_id = ${id}::text)
-      order by x.best desc, (x.sum::float / x.n) desc, x.n desc, t.created_at`;
+      select t.device_id, t.nick, t.show_top, coalesce(x.best, 0) as best, coalesce(x.sum, 0) as sum, coalesce(x.n, 0) as n
+      from mathrepeat.trainer t left join mathrepeat.trainer_scores x on x.device_id = t.device_id and x.subject = ${s}::text
+      where t.show_top or t.device_id = ${id}::text
+      order by (coalesce(x.n, 0) > 0) desc, x.best desc nulls last, (x.sum::float / nullif(x.n, 0)) desc nulls last, x.n desc nulls last, t.created_at`;
     const board = rows.filter((r) => r.show_top);
-    const row = (r: typeof rows[number], i: number) => ({ place: i + 1, nick: r.nick, best: r.best, avg: Math.round(r.sum / r.n), n: r.n, me: r.device_id === id });
+    const done = board.filter((r) => r.n > 0);
+    const row = (r: typeof rows[number], i: number) => r.n > 0
+      ? { place: i + 1, nick: r.nick, best: r.best, avg: Math.round(r.sum / r.n), n: r.n, me: r.device_id === id }
+      : { place: 0, nick: r.nick, best: null, avg: null, n: 0, me: r.device_id === id };
     const top = board.slice(0, 30).map(row);
     const mine = rows.find((r) => r.device_id === id);
-    const place = mine && mine.show_top ? board.findIndex((r) => r.device_id === id) + 1 : 0;
-    if (place > 30) top.push(row(mine!, place - 1));
+    const place = mine && mine.show_top && mine.n > 0 ? done.findIndex((r) => r.device_id === id) + 1 : 0;
+    if (mine && mine.show_top && !top.some((r) => r.me)) top.push(row(mine, place ? place - 1 : 0));
     subjects[s] = {
-      top, total: board.length, place,
-      me: mine ? { best: mine.best, avg: Math.round(mine.sum / mine.n), n: mine.n } : null,
+      top, total: done.length, members: board.length, place,
+      me: mine && mine.n > 0 ? { best: mine.best, avg: Math.round(mine.sum / mine.n), n: mine.n } : null,
     };
   }
   return json({ nick: me?.nick ?? "", show: me?.show_top ?? true, subjects });
