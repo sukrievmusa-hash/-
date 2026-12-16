@@ -80,12 +80,11 @@ $('finish').onclick=()=>{const b=$('finish');const left=S.ans.filter(x=>x===null
 function finish(timeout){
   if(S.done)return;S.done=true;clearInterval(TI);
   const N=S.qs.length,ok=S.qs.filter((q,k)=>S.ans[k]===0).length;let tot=0,got=0;S.qs.forEach((q,k)=>{tot+=WT[q.d];if(S.ans[k]===0)got+=WT[q.d]});const pct=Math.round(got/tot*100);
-  const gain=S.qs.reduce((s,q,k)=>s+(S.ans[k]===0?WT[q.d]*5:0),0);addXp(gain);
-  const h=store(K('hist'))||[];h.push(pct);store(K('hist'),h.slice(-20));
+  const h=store(K('hist'))||[];h.push(pct);store(K('hist'),h.slice(-20));scAdd(SK,pct);
   const st=store(K('topic'))||{};S.qs.forEach((q,k)=>{const s=st[q.t]||{n:0,ok:0};s.n++;if(S.ans[k]===0)s.ok++;st[q.t]=s});store(K('topic'),st);
   $('rpct').textContent=pct+'%';$('rpct').style.color=pct>=60?'var(--e)':'var(--bad)';
   const need=Math.ceil(tot*0.6)-got;
-  $('rtxt').innerHTML=`${got} из ${tot} баллов · ${ok} из ${N} вопросов верно${timeout?' · время вышло':''}<br>${pct>=60?'Цель 60% достигнута 🎯':`До цели не хватает ${need} б. (≈ ${Math.ceil(need/3)} сложных или ${need} лёгких)`}<br>+${gain} XP в рейтинг`;
+  $('rtxt').innerHTML=`${got} из ${tot} баллов · ${ok} из ${N} вопросов верно${timeout?' · время вышло':''}<br>${pct>=60?'Цель 60% достигнута 🎯':`До цели не хватает ${need} б. (≈ ${Math.ceil(need/3)} сложных или ${need} лёгких)`}`;
   const by=f=>{const m={};S.qs.forEach((q,k)=>{const key=f(q);m[key]=m[key]||{n:0,ok:0};m[key].n++;if(S.ans[k]===0)m[key].ok++});return m};
   const bd=by(q=>q.d);$('rdiff').innerHTML=['e','m','h'].map(d=>bd[d]?`<tr><td><span class="badge d-${d}">${ST[d]} · ${WT[d]} б.</span></td><td>${bd[d].ok} / ${bd[d].n} вопр. = ${bd[d].ok*WT[d]} б.</td></tr>`:'').join('');
   const bt=by(q=>q.t);$('rtop').innerHTML=Object.entries(bt).sort((a,b)=>a[1].ok/a[1].n-b[1].ok/b[1].n).map(([t,v])=>`<tr><td style="color:${v.ok/v.n<0.6?'var(--bad)':'inherit'}">${TOPICS[t].ru}</td><td>${v.ok} / ${v.n}</td></tr>`).join('');
@@ -128,7 +127,7 @@ function dRender(){
   $('dCard').innerHTML=`<div class="row"><span class="badge d-${q.d}">${ST[q.d]} · ${WT[q.d]} б.</span><span class="tag">${TOPICS[q.t].ru}</span><span class="goal">№${q.n}</span></div><div class="qtext">${fx(q.q)}</div>`+
    (dShown?`<div class="exp"><b>Ответ: ${fx(q.o[0])}</b><div class="goal" style="margin-top:6px">${esc(TOPICS[q.t].short)}</div></div>`:'');
   $('dBtns').innerHTML=dShown?'<button class="btn" id="dKnow">Знаю ✓</button><button class="btn sec" id="dNo">Не знаю ✗</button>':'<button class="btn" id="dShow">Показать ответ</button>';
-  if(dShown){$('dKnow').onclick=()=>{dSetBox(q,dBox(q)+1);addXp(3);dShown=false;dCur=null;dRender()};$('dNo').onclick=()=>{dSetBox(q,0);dShown=false;dCur=null;dRender()}}
+  if(dShown){$('dKnow').onclick=()=>{dSetBox(q,dBox(q)+1);dShown=false;dCur=null;dRender()};$('dNo').onclick=()=>{dSetBox(q,0);dShown=false;dCur=null;dRender()}}
   else $('dShow').onclick=()=>{dShown=true;dRender()};
 }
 $('dSet').onchange=()=>{dCur=null;dShown=false;dRender()};
@@ -155,40 +154,44 @@ $('instHide').onclick=hideInst;
 window.addEventListener('appinstalled',hideInst);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-/* ---------- рейтинг за 7 дней: без регистрации, включён у всех по умолчанию; на сервере только имя и очки по дням */
+/* ---------- рейтинг по предметам: место, лучший и средний балл; без регистрации, включён у всех по умолчанию */
 const RAPI='https://lftfqoqnywdzasrxfqtn.supabase.co/functions/v1/mr-trainer';
-const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const SUBN={ikt:'ИКТ',math:'Математика',phys:'Физика'};
+const maxPts=s=>{const c=CFG[s];return c.e+2*c.m+3*c.h};
+const pts=(s,p)=>Math.round(p*maxPts(s)/100);
 function devId(){let id=store('tr_dev');if(!id||!/^[0-9a-f-]{36}$/.test(id)){id=(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));store('tr_dev',id)}return id}
-function addXp(n){if(!n)return;const x=store('tr_xp')||{},k=dayKey();x[k]=(x[k]||0)+n;
-  Object.keys(x).sort().slice(0,-14).forEach(d=>delete x[d]);store('tr_xp',x);rSync()}
-let rT=null,rBusy=false,rData=store('tr_rate');
-function rSync(extra){clearTimeout(rT);rT=setTimeout(()=>rPost(extra),extra?0:1500)}
+/* итоги по предметам хранятся на устройстве: лучший %, сумма %, число тестов */
+function scAdd(s,pct){const x=store('tr_sc')||{};const o=x[s]||{best:0,sum:0,n:0};o.best=Math.max(o.best,pct);o.sum+=pct;o.n++;x[s]=o;store('tr_sc',x);rSync()}
+if(!store('tr_backfill2')){ // один раз зачесть старые тесты: раньше хранились только проценты последних 20
+  const x=store('tr_sc')||{};
+  Object.keys(CFG).forEach(s=>{const h=store('tr_'+s+'_hist')||[];if(h.length&&!x[s])x[s]={best:Math.max(...h),sum:h.reduce((a,b)=>a+b,0),n:h.length}});
+  store('tr_sc',x);store('tr_backfill2',1);
+}
+let rT=null,rBusy=false,rData=store('tr_rate2'),rSub=null;
+function rSync(extra){clearTimeout(rT);rT=setTimeout(()=>rPost(extra),extra?0:1200)}
 async function rPost(extra){
   if(rBusy){rSync(extra);return}rBusy=true;
-  try{const r=await fetch(RAPI,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:devId(),xpDays:store('tr_xp')||{},...(extra||{})})});
-    if(!r.ok)throw 0;rData=await r.json();store('tr_rate',rData);rDraw()}catch(e){rDraw(true)}finally{rBusy=false}}
-function topLoad(){rDraw();rPost()}
+  try{const r=await fetch(RAPI,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:devId(),scores:store('tr_sc')||{},...(extra||{})})});
+    if(!r.ok)throw 0;rData=await r.json();store('tr_rate2',rData);rDraw()}catch(e){rDraw(true)}finally{rBusy=false}}
+function topLoad(){if(!rSub)rSub=SK;rDraw();rPost()}
+document.querySelectorAll('#rSubj div').forEach(d=>d.onclick=()=>{rSub=d.dataset.s;rDraw()});
 function rDraw(fail){
-  const list=$('topList');if(!list)return;
-  const x=store('tr_xp')||{};const mine=Object.entries(x).filter(([k])=>k>=weekStart()).reduce((s,[,v])=>s+v,0);
-  $('myXp').textContent=rData?rData.week:mine;$('myPlace').textContent=rData&&rData.place?rData.place+' из '+rData.total:'—';
+  const list=$('topList');if(!list||!rSub)return;
+  document.querySelectorAll('#rSubj div').forEach(d=>d.classList.toggle('on',d.dataset.s===rSub));
+  const s=rSub,mx=maxPts(s),D=rData&&rData.subjects&&rData.subjects[s],loc=(store('tr_sc')||{})[s];
+  const me=D&&D.me||(loc&&loc.n?{best:loc.best,avg:Math.round(loc.sum/loc.n),n:loc.n}:null);
+  $('myPlace').textContent=D&&D.place?D.place+' из '+D.total:'—';
+  $('myBest').textContent=me?pts(s,me.best)+' из '+mx:'—';$('myBestP').textContent=me?me.best+'%':'';
+  $('myAvg').textContent=me?pts(s,me.avg)+' из '+mx:'—';$('myAvgP').textContent=me?me.avg+'%':'';
+  $('myN').textContent=me?'Тестов: '+me.n:'Пройди тест по этому предмету — и появишься в рейтинге.';
   if(rData&&document.activeElement!==$('nickIn'))$('nickIn').value=rData.nick||'';
   if(rData)$('showIn').checked=rData.show!==false;
-  if(!rData){list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
-  list.innerHTML=rData.top.length?rData.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm">${esc(r.nick)}${r.me?' (ты)':''}</span><b>${r.week} XP</b></div>`).join(''):'Пока никого. Пройди тест или зубрёжку — и ты первый.';
-  if(fail)list.insertAdjacentHTML('beforeend','<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>');
+  if(!D){list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
+  list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm">${esc(r.nick)}${r.me?' (ты)':''}</span><span class="c"><b>${pts(s,r.best)}</b> <small>${r.best}%</small></span><span class="c">${pts(s,r.avg)} <small>${r.avg}%</small></span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
+  list.insertAdjacentHTML('beforeend',`<div class="goal" style="margin-top:6px">Баллы из ${mx}. Место — по лучшему результату, при равенстве — по среднему.</div>`+(fail?'<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>':''));
 }
-function weekStart(){const d=new Date();d.setDate(d.getDate()-6);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 $('nickSave').onclick=async()=>{const b=$('nickSave'),n=$('nickIn').value.trim();await rPost({nick:n,show:$('showIn').checked});b.textContent='Сохранено ✓';setTimeout(()=>{b.textContent='Сохранить'},2000)};
 $('showIn').onchange=()=>rPost({show:$('showIn').checked});
-/* один раз зачесть старые результаты (до рейтинга хранились только проценты тестов): оценка XP на сегодня */
-if(!store('tr_backfill')){
-  let est=0;
-  Object.keys(CFG).forEach(s=>{const c=CFG[s],mx=(c.e+2*c.m+3*c.h)*5;
-    (store('tr_'+s+'_hist')||[]).forEach(p=>{est+=Math.round(mx*(+p||0)/100)});
-    Object.values(store('tr_'+s+'_drill')||{}).forEach(b=>{est+=Math.min(+b||0,3)*3})});
-  store('tr_backfill',1);if(est>0)addXp(est);
-}
-rSync(); // при заходе: регистрируем устройство и обновляем очки (по умолчанию участвуют все)
+rSync(); // при заходе: регистрируем устройство и отправляем итоги (по умолчанию участвуют все)
 
 setSubject('ikt');
