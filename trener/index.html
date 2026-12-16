@@ -35,6 +35,8 @@ h1{font-size:22px;margin:8px 0 4px}
 .toprow .c small{color:var(--mute);font-weight:500}
 .rbig{font-size:22px;font-weight:800}
 .toprow .place{width:30px;text-align:center;font-weight:700}
+.gold{background:linear-gradient(90deg,#b8860b,#f5c518,#b8860b);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;font-weight:800}
+#nickIn.gold{font-weight:800}
 .toprow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .toprow b{font-variant-numeric:tabular-nums}
 #nickIn{flex:1;min-width:140px;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff}
@@ -205,6 +207,7 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
  <div class="card">
   <b>Моё имя в рейтинге</b>
   <div class="row" style="margin-top:8px"><input id="nickIn" maxlength="20" placeholder="Имя или ник"><button class="btn small" id="nickSave">Сохранить</button></div>
+  <div class="goal" id="goldNote" style="margin-top:6px"></div>
   <label class="chk"><input type="checkbox" id="showIn" checked> Показывать меня в рейтинге</label>
   <p class="goal" style="margin-bottom:0">В рейтинге видны только имя и результаты тестов, никаких других данных.</p>
  </div>
@@ -226,6 +229,6 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
 <script src="math.js?v=1"></script>
 <script src="ikt.js?v=1"></script>
 <script src="phys.js?v=2"></script>
-<script src="app.js?v=21"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>
