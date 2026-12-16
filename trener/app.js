@@ -191,7 +191,18 @@ document.querySelectorAll('#rMode div').forEach(d=>d.onclick=()=>{rMode=d.datase
 const DON=[['',''],['Янтарь','✦'],['Сапфир','✦'],['Аметист','✧'],['Рубин','❖'],['Бриллиант','♛']];
 const nmCls=r=>r.e?' emerald':r.d?' don'+r.d:r.g?' gold':'';
 const nmMark=r=>r.e?' ◆':r.d?' '+DON[r.d][1]:r.g?' ★':'';
+function donDraw(){
+  const nw=(rData&&rData.news)||[];
+  $('donNews').innerHTML=nw.map(n=>`🎉 <b class="nm don${n.d}">${esc(n.nick)}</b> поддержал(а) проект и стал(а) «${DON[n.d][0]}» ${DON[n.d][1]}`).join('<br>');
+  $('donNews').style.display=nw.length?'':'none';
+  const pend=rData&&rData.pending;$('admCard').style.display=pend?'':'none';
+  if(pend)$('admList').innerHTML=pend.length?pend.map(p=>`<div class="dtier"><span class="nm">${esc(p.nick)} · ${p.code}</span><span>${p.amount} ₸ <button class="btn small" data-ok="${p.device}" data-a="${p.amount}">✓</button> <button class="btn small" data-no="${p.device}">✕</button></span></div>`).join(''):'<div class="goal">Заявок нет</div>';
+}
+$('admList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ok)rPost({admin:{device:b.dataset.ok,add:+b.dataset.a}});else if(b.dataset.no)rPost({admin:{device:b.dataset.no,reject:true}})};
+$('admAdd').onclick=()=>{const c=$('admCode').value.trim(),a=+$('admAmt').value;if(c&&a>0){rPost({admin:{code:c,add:a}});$('admCode').value='';$('admAmt').value=''}};
+document.querySelectorAll('#donAmts button').forEach(b=>b.onclick=async()=>{await rPost({donate:{amount:+b.dataset.a}});$('donMe').textContent='Заявка на '+b.dataset.a+' ₸ отправлена. Цвет включится, когда владелец увидит перевод.'});
 function rDraw(fail){
+  donDraw();
   const list=$('topList');if(!list||!rSub)return;
   document.querySelectorAll('#rMode div').forEach(d=>d.classList.toggle('on',d.dataset.m===rMode));
   $('rTest').classList.toggle('hide',rMode!=='test');$('rMar').style.display=rMode==='mar'?'':'none';
@@ -211,9 +222,9 @@ function rDraw(fail){
   $('nickIn').className=($('nickIn').className.replace(/ ?don\d/g,'')+(rData&&rData.donor?' don'+rData.donor:'')).trim();
   $('donCode').textContent=devId().slice(0,6).toUpperCase();
   $('donMe').textContent=rData&&rData.donor?'Твой статус: '+DON[rData.donor][0]+' '+DON[rData.donor][1]:'';
-  if(!D){$('rVer').textContent='Версия 27 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
+  if(!D){$('rVer').textContent='Версия 28 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.n?(['🥇','🥈','🥉'][r.place-1]||r.place):'·'}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.n?r.best+'%':'—'}</b></span><span class="c">${r.n?r.avg+'%':'—'}</span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
-  $('rVer').textContent='Версия 27 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 28 · связь с рейтингом: '+rStat;
   list.insertAdjacentHTML('beforeend',`<div class="goal" style="margin-top:6px">Место — по лучшему результату, при равенстве — по среднему.</div>`+(fail?'<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>':''));
 }
 function rDrawMar(fail){
@@ -223,7 +234,7 @@ function rDrawMar(fail){
   $('mmPlace').textContent=D&&D.place?D.place+' из '+D.total:'—';
   $('mmKnow').textContent=me?me.pct+'%':'—';$('mmTime').textContent=me?fmtT(me.ms):'—';
   $('mmN').textContent=me?'Полных марафонов: '+me.runs:'В таблицу попадает полный марафон по всем вопросам предмета (все вопросы, ответив на каждый).';
-  $('rVer').textContent='Версия 27 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 28 · связь с рейтингом: '+rStat;
   if(!D){list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Верно</span><span class="c">Время</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.pct}%</b></span><span class="c">${fmtT(r.ms)}</span></div>`).join('')+'<div class="goal" style="margin-top:6px">Место: больше верных ответов, при равенстве быстрее.</div>':'Пока никого. Пройди полный марафон — и ты первый.';
 }

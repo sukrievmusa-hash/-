@@ -144,3 +144,8 @@ revoke all on mathrepeat.trainer_reserved from anon, authenticated;
 create table if not exists mathrepeat.trainer_donors (device_id text primary key, amount int not null default 0, updated_at timestamptz not null default now());
 alter table mathrepeat.trainer_donors enable row level security;
 revoke all on mathrepeat.trainer_donors from anon, authenticated;
+
+-- заявки «я перевёл» на донат (подтверждает владелец из приложения)
+create table if not exists mathrepeat.trainer_requests (device_id text primary key, amount int not null, created_at timestamptz not null default now());
+alter table mathrepeat.trainer_requests enable row level security;
+revoke all on mathrepeat.trainer_requests from anon, authenticated;

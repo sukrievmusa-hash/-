@@ -37,6 +37,29 @@ async function trainer(b: Record<string, unknown>) {
       nick = coalesce(nullif(${nick}::text, ''), mathrepeat.trainer.nick),
       show_top = coalesce(${show}::boolean, mathrepeat.trainer.show_top),
       updated_at = now()`;
+  const don = b.donate && typeof b.donate === "object" ? b.donate as Record<string, unknown> : null;
+  if (don) {
+    // заявка «я перевёл»: только запись, цвет включает владелец
+    await sql`insert into mathrepeat.trainer_requests (device_id, amount) values (${id}::text, ${clamp(don.amount, 500, 1000000)}::int)
+      on conflict (device_id) do update set amount = excluded.amount, created_at = now()`;
+  }
+  const adm = b.admin && typeof b.admin === "object" && EMERALD.has(id) ? b.admin as Record<string, unknown> : null;
+  if (adm) {
+    let dev = String(adm.device ?? "");
+    const code = String(adm.code ?? "").toLowerCase().replace(/[^0-9a-f]/g, "");
+    if (!UUID.test(dev) && code.length >= 4) {
+      const f = await sql`select device_id from mathrepeat.trainer where device_id like ${code + "%"}::text limit 2`;
+      if (f.length === 1) dev = f[0].device_id as string;
+    }
+    if (UUID.test(dev)) {
+      const add = adm.reject === true ? 0 : clamp(adm.add, 0, 1000000);
+      if (add > 0) {
+        await sql`insert into mathrepeat.trainer_donors (device_id, amount) values (${dev}::text, ${add}::int)
+          on conflict (device_id) do update set amount = mathrepeat.trainer_donors.amount + excluded.amount, updated_at = now()`;
+      }
+      await sql`delete from mathrepeat.trainer_requests where device_id = ${dev}::text`;
+    }
+  }
   const sc = b.scores && typeof b.scores === "object" ? b.scores as Record<string, Record<string, unknown>> : {};
   for (const s of SUBJECTS) {
     const x = sc[s];
@@ -66,6 +89,13 @@ async function trainer(b: Record<string, unknown>) {
   // золотой ник: владелец зарезервированного ника (Муса) всегда; остальные — полный марафон, где неправильных меньше 20% (g от клиента; для старых записей — 81% и выше)
   const goldSet = new Set((await sql`select device_id from mathrepeat.trainer_marathon where g or pct >= 81 union select device_id from mathrepeat.trainer_reserved`).map((r) => r.device_id as string));
   const donors = new Map((await sql`select device_id, amount from mathrepeat.trainer_donors`).map((r) => [r.device_id as string, tierOf(Number(r.amount))]));
+  const news = (await sql`
+    select t.nick, d.amount from mathrepeat.trainer_donors d join mathrepeat.trainer t using (device_id)
+    where d.updated_at > now() - interval '2 days' and t.show_top order by d.updated_at desc limit 3`).map((r) => ({ nick: r.nick, d: tierOf(Number(r.amount)) }));
+  const pending = EMERALD.has(id)
+    ? (await sql`select r.device_id, r.amount, t.nick from mathrepeat.trainer_requests r join mathrepeat.trainer t using (device_id) order by r.created_at`)
+      .map((r) => ({ device: r.device_id, nick: r.nick, amount: r.amount, code: String(r.device_id).slice(0, 6).toUpperCase() }))
+    : undefined;
   const subjects: Record<string, unknown> = {};
   for (const s of SUBJECTS) {
     // в таблице все участники (по умолчанию включены у всех); у кого нет тестов по предмету — внизу с прочерком
@@ -104,7 +134,7 @@ async function trainer(b: Record<string, unknown>) {
     if (place > 30) top.push(row(mine!, place - 1));
     marathon[s] = { top, total: board.length, place, me: mine ? { pct: mine.pct, ms: mine.ms, runs: mine.runs } : null };
   }
-  return json({ donor: donors.get(id) ?? 0, emerald: EMERALD.has(id), gold: goldSet.has(id), nick: me?.nick ?? "", show: me?.show_top ?? true, subjects, marathon });
+  return json({ news, pending, donor: donors.get(id) ?? 0, emerald: EMERALD.has(id), gold: goldSet.has(id), nick: me?.nick ?? "", show: me?.show_top ?? true, subjects, marathon });
 }
 
 Deno.serve(async (req: Request) => {

@@ -218,6 +218,12 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
  </div>
  <div class="goal" id="rVer" style="margin:6px 2px"></div>
  <div class="card"><b>Рейтинг</b><div id="topList" style="margin-top:6px">Загружаю…</div></div>
+ <div class="card" id="donNews" style="display:none;line-height:1.7"></div>
+ <div class="card" id="admCard" style="display:none">
+  <b>Заявки на донат (видишь только ты)</b>
+  <div id="admList" style="margin-top:6px"></div>
+  <div class="row" style="margin-top:8px;gap:6px"><input id="admCode" placeholder="Код" style="flex:1;min-width:70px;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:16px"><input id="admAmt" type="number" inputmode="numeric" placeholder="₸" style="width:90px;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:16px"><button class="btn small" id="admAdd">Добавить</button></div>
+ </div>
  <div class="card">
   <b>Донат — особый цвет ника</b>
   <p class="goal" style="margin:6px 0">Поддержи проект: чем больше сумма (тенге, суммируется), тем круче свечение ника.</p>
@@ -227,7 +233,8 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
   <div class="dtier"><span class="nm don4">❖ Рубин</span><b>5 000 ₸</b></div>
   <div class="dtier"><span class="nm don5">♛ Бриллиант</span><b>10 000 ₸</b></div>
   <p class="goal" style="margin:8px 0 0">Перевод Kaspi: 8 707 526 94 42. В комментарии напиши свой код: <b id="donCode">—</b>. Цвет включится после проверки.</p>
-  <p class="goal" id="donMe" style="margin:4px 0 0"></p>
+  <div class="row" id="donAmts" style="margin-top:8px;gap:6px"><button class="btn small" data-a="500">Я перевёл 500</button><button class="btn small" data-a="1000">1000</button><button class="btn small" data-a="2000">2000</button><button class="btn small" data-a="5000">5000</button><button class="btn small" data-a="10000">10000</button></div>
+  <p class="goal" id="donMe" style="margin:6px 0 0"></p>
  </div>
  <div class="card">
   <b>Моё имя в рейтинге</b>
@@ -254,6 +261,6 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
 <script src="math.js?v=1"></script>
 <script src="ikt.js?v=1"></script>
 <script src="phys.js?v=2"></script>
-<script src="app.js?v=27"></script>
+<script src="app.js?v=28"></script>
 </body>
 </html>
