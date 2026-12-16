@@ -17,9 +17,9 @@ const cleanNick = (v: unknown) => typeof v === "string" ? v.replace(/[\u0000-\u0
 const SUBJECTS = ["ikt", "math", "phys"];
 // изумрудный ник: владелец «Муса»
 const EMERALD = new Set(["02fbda6a-83c5-4dac-bdf6-fff056b255c7"]);
-// донаты в тенге (суммарно): 500 / 1000 / 2000 / 5000 / 10000 -> уровни 1..5; суммы вносит владелец вручную
-const tierOf = (a: number) => a >= 10000 ? 5 : a >= 5000 ? 4 : a >= 2000 ? 3 : a >= 1000 ? 2 : a >= 500 ? 1 : 0;
-const STYLE_OK = /^(auto|none|gold|emerald|d[1-5])$/;
+// донаты в тенге (суммарно): 500 / 1000 / 2000 / 5000 / 10000 / 15000 -> уровни 1..6; суммы вносит владелец вручную
+const tierOf = (a: number) => a >= 15000 ? 6 : a >= 10000 ? 5 : a >= 5000 ? 4 : a >= 2000 ? 3 : a >= 1000 ? 2 : a >= 500 ? 1 : 0;
+const STYLE_OK = /^(auto|none|gold|emerald|d[1-6])$/;
 const clamp = (v: unknown, lo: number, hi: number) => {
   const n = Math.floor(Number(v));
   return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo;
@@ -31,7 +31,7 @@ async function notifyOwner(id: string, amt: number) {
     const c = Object.fromEntries((await sql`select key, value from mathrepeat.config where key in ('bot_token', 'admin_chat')`).map((r) => [r.key, r.value]));
     if (!c.bot_token || !c.admin_chat) return;
     const nick = (await sql`select nick from mathrepeat.trainer where device_id = ${id}::text`)[0]?.nick ?? "";
-    const tier = ["", "Янтарь", "Сапфир", "Аметист", "Рубин", "Бриллиант"][tierOf(amt)] || "—";
+    const tier = ["", "Янтарь", "Сапфир", "Аметист", "Рубин", "Бриллиант", "Легенда"][tierOf(amt)] || "—";
     await fetch(`https://api.telegram.org/bot${c.bot_token}/sendMessage`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

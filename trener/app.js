@@ -188,11 +188,11 @@ async function rPost(extra){
 function topLoad(){if(!rSub)rSub=SK;rDraw();rPost()}
 document.querySelectorAll('#rSubj div').forEach(d=>d.onclick=()=>{rSub=d.dataset.s;rDraw()});
 document.querySelectorAll('#rMode div').forEach(d=>d.onclick=()=>{rMode=d.dataset.m;rDraw()});
-const DON=[['',''],['Янтарь','✦'],['Сапфир','✦'],['Аметист','✧'],['Рубин','❖'],['Бриллиант','♛']];
+const DON=[['',''],['Янтарь','✦'],['Сапфир','✦'],['Аметист','✧'],['Рубин','❖'],['Бриллиант','♛'],['Легенда','♚']];
 const lenCls=r=>r.nick.length>20?' vlong':r.nick.length>12?' long':'';
-const stCls=st=>st==='gold'?'gold':st==='emerald'?'emerald':/^d[1-5]$/.test(st||'')?'don'+st[1]:'';
+const stCls=st=>st==='gold'?'gold':st==='emerald'?'emerald':/^d[1-6]$/.test(st||'')?'don'+st[1]:'';
 const nmCls=r=>lenCls(r)+(r.st!==undefined?(stCls(r.st)?' '+stCls(r.st):''):(r.e?' emerald':r.d?' don'+r.d:r.g?' gold':''));
-const nmMark=r=>{const st=r.st!==undefined?r.st:(r.e?'emerald':r.d?'d'+r.d:'');return st==='emerald'?' ◆':/^d[1-5]$/.test(st)?' '+DON[+st[1]][1]:''}
+const nmMark=r=>{const st=r.st!==undefined?r.st:(r.e?'emerald':r.d?'d'+r.d:'');return st==='emerald'?' ◆':/^d[1-6]$/.test(st)?' '+DON[+st[1]][1]:''}
 function donDraw(){
   const nw=(rData&&rData.news)||[];
   $('donNews').innerHTML=nw.map(n=>`🎉 <b class="nm don${n.d}">${esc(n.nick)}</b> поддержал(а) проект и стал(а) «${DON[n.d][0]}» ${DON[n.d][1]}`).join('<br>');
@@ -206,7 +206,7 @@ let donSel=0;
 document.querySelectorAll('#donTiers .pick').forEach(d=>d.onclick=()=>{donSel=+d.dataset.a;document.querySelectorAll('#donTiers .pick').forEach(x=>x.classList.toggle('sel',x===d));$('donSteps').style.display='';$('donSum').textContent=donSel.toLocaleString('ru-RU')+' ₸';$('donSend').textContent='Я перевёл '+donSel.toLocaleString('ru-RU')+' ₸'});
 $('donCopy').onclick=()=>{try{navigator.clipboard.writeText('87075269442');$('donCopy').textContent='Скопировано ✓'}catch(e){$('donCopy').textContent='87075269442'}};
 $('donSend').onclick=async()=>{if(!donSel)return;await rPost({donate:{amount:donSel}});$('donMe').textContent='Спасибо! Заявка отправлена. Цвет включится, когда я увижу перевод.';$('donSend').textContent='Отправлено ✓'};
-const STN={gold:'Золото',emerald:'Изумруд',d1:'Янтарь',d2:'Сапфир',d3:'Аметист',d4:'Рубин',d5:'Бриллиант'};
+const STN={gold:'Золото',emerald:'Изумруд',d1:'Янтарь',d2:'Сапфир',d3:'Аметист',d4:'Рубин',d5:'Бриллиант',d6:'Легенда'};
 function styleDraw(){
   const o=(rData&&rData.owned)||[],row=$('styleRow');row.style.display=o.length?'':'none';
   $('goldNote').textContent=o.length?'Твои цвета — нажми, чтобы выбрать:':'Золотой ник: пройди полный марафон, где неправильных меньше 20%.';
@@ -229,12 +229,12 @@ function rDraw(fail){
   $('myN').textContent=me?'Тестов: '+me.n:'Пройди тест по этому предмету — и появишься в рейтинге.';
   if(rData&&document.activeElement!==$('nickIn'))$('nickIn').value=rData.nick||'';
   if(rData)$('showIn').checked=rData.show!==false;
-  const ni=$('nickIn');ni.classList.remove('gold','emerald','don1','don2','don3','don4','don5');if(rData&&rData.st&&stCls(rData.st))ni.classList.add(stCls(rData.st));
+  const ni=$('nickIn');ni.classList.remove('gold','emerald','don1','don2','don3','don4','don5','don6');if(rData&&rData.st&&stCls(rData.st))ni.classList.add(stCls(rData.st));
   styleDraw();
   $('donMe').textContent=rData&&rData.donor?'Твой статус: '+DON[rData.donor][0]+' '+DON[rData.donor][1]:'';
-  if(!D){$('rVer').textContent='Версия 44 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
+  if(!D){$('rVer').textContent='Версия 45 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.n?(['🥇','🥈','🥉'][r.place-1]||r.place):'·'}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.n?r.best+'%':'—'}</b></span><span class="c">${r.n?r.avg+'%':'—'}</span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
-  $('rVer').textContent='Версия 44 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 45 · связь с рейтингом: '+rStat;
   list.insertAdjacentHTML('beforeend',`<div class="goal" style="margin-top:6px">Место — по лучшему результату, при равенстве — по среднему.</div>`+(fail?'<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>':''));
 }
 function rDrawMar(fail){
@@ -244,7 +244,7 @@ function rDrawMar(fail){
   $('mmPlace').textContent=D&&D.place?D.place+' из '+D.total:'—';
   $('mmKnow').textContent=me?me.pct+'%':'—';$('mmTime').textContent=me?fmtT(me.ms):'—';
   $('mmN').textContent=me?'Полных марафонов: '+me.runs:'В таблицу попадает полный марафон по всем вопросам предмета (все вопросы, ответив на каждый).';
-  $('rVer').textContent='Версия 44 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 45 · связь с рейтингом: '+rStat;
   if(!D){list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Верно</span><span class="c">Время</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.pct}%</b></span><span class="c">${fmtT(r.ms)}</span></div>`).join('')+'<div class="goal" style="margin-top:6px">Место: больше верных ответов, при равенстве быстрее.</div>':'Пока никого. Пройди полный марафон — и ты первый.';
 }
