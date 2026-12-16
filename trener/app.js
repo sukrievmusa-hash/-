@@ -200,7 +200,10 @@ function donDraw(){
 }
 $('admList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ok)rPost({admin:{device:b.dataset.ok,add:+b.dataset.a}});else if(b.dataset.no)rPost({admin:{device:b.dataset.no,reject:true}})};
 $('admAdd').onclick=()=>{const c=$('admCode').value.trim(),a=+$('admAmt').value;if(c&&a>0){rPost({admin:{code:c,add:a}});$('admCode').value='';$('admAmt').value=''}};
-document.querySelectorAll('#donAmts button').forEach(b=>b.onclick=async()=>{await rPost({donate:{amount:+b.dataset.a}});$('donMe').textContent='Заявка на '+b.dataset.a+' ₸ отправлена. Цвет включится, когда владелец увидит перевод.'});
+let donSel=0;
+document.querySelectorAll('#donTiers .pick').forEach(d=>d.onclick=()=>{donSel=+d.dataset.a;document.querySelectorAll('#donTiers .pick').forEach(x=>x.classList.toggle('sel',x===d));$('donSteps').style.display='';$('donSum').textContent=donSel.toLocaleString('ru-RU')+' ₸';$('donSend').textContent='Я перевёл '+donSel.toLocaleString('ru-RU')+' ₸'});
+$('donCopy').onclick=()=>{try{navigator.clipboard.writeText('87075269442');$('donCopy').textContent='Скопировано ✓'}catch(e){$('donCopy').textContent='87075269442'}};
+$('donSend').onclick=async()=>{if(!donSel)return;await rPost({donate:{amount:donSel}});$('donMe').textContent='Спасибо! Заявка отправлена. Цвет включится, когда я увижу перевод.';$('donSend').textContent='Отправлено ✓'};
 function rDraw(fail){
   donDraw();
   const list=$('topList');if(!list||!rSub)return;
@@ -220,11 +223,10 @@ function rDraw(fail){
   $('nickIn').classList.toggle('gold',!!(rData&&rData.gold));
   $('nickIn').classList.toggle('emerald',!!(rData&&rData.emerald));
   $('nickIn').className=($('nickIn').className.replace(/ ?don\d/g,'')+(rData&&rData.donor?' don'+rData.donor:'')).trim();
-  $('donCode').textContent=devId().slice(0,6).toUpperCase();
   $('donMe').textContent=rData&&rData.donor?'Твой статус: '+DON[rData.donor][0]+' '+DON[rData.donor][1]:'';
-  if(!D){$('rVer').textContent='Версия 28 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
+  if(!D){$('rVer').textContent='Версия 29 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.n?(['🥇','🥈','🥉'][r.place-1]||r.place):'·'}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.n?r.best+'%':'—'}</b></span><span class="c">${r.n?r.avg+'%':'—'}</span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
-  $('rVer').textContent='Версия 28 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 29 · связь с рейтингом: '+rStat;
   list.insertAdjacentHTML('beforeend',`<div class="goal" style="margin-top:6px">Место — по лучшему результату, при равенстве — по среднему.</div>`+(fail?'<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>':''));
 }
 function rDrawMar(fail){
@@ -234,7 +236,7 @@ function rDrawMar(fail){
   $('mmPlace').textContent=D&&D.place?D.place+' из '+D.total:'—';
   $('mmKnow').textContent=me?me.pct+'%':'—';$('mmTime').textContent=me?fmtT(me.ms):'—';
   $('mmN').textContent=me?'Полных марафонов: '+me.runs:'В таблицу попадает полный марафон по всем вопросам предмета (все вопросы, ответив на каждый).';
-  $('rVer').textContent='Версия 28 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 29 · связь с рейтингом: '+rStat;
   if(!D){list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Верно</span><span class="c">Время</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.pct}%</b></span><span class="c">${fmtT(r.ms)}</span></div>`).join('')+'<div class="goal" style="margin-top:6px">Место: больше верных ответов, при равенстве быстрее.</div>':'Пока никого. Пройди полный марафон — и ты первый.';
 }

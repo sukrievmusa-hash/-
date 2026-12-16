@@ -46,7 +46,7 @@ h1{font-size:22px;margin:8px 0 4px}
 .don4{background:linear-gradient(100deg,#9f1239 0%,#ff4d6d 25%,#ffe0e6 40%,#ff4d6d 55%,#9f1239 75%,#ff4d6d 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;font-weight:800;filter:drop-shadow(0 0 3px rgba(255,77,109,.9)) drop-shadow(0 0 9px rgba(200,20,60,.65));animation:shine 2.6s linear infinite;overflow:visible}
 .don5{background:linear-gradient(100deg,#ff5e8a,#ffd84a,#4dffb0,#4dc8ff,#b57bff,#ff5e8a);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;font-weight:800;filter:drop-shadow(0 0 4px rgba(255,255,255,.9)) drop-shadow(0 0 11px rgba(150,200,255,.8));animation:shine 3s linear infinite;overflow:visible}
 #nickIn.don1,#nickIn.don2,#nickIn.don3,#nickIn.don4,#nickIn.don5{font-weight:800}
-.dtier{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid var(--line);font-size:15px}.dtier:last-child{border:0}
+.dtier{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid var(--line);font-size:15px}.dtier:last-child{border:0}.dtier.pick{cursor:pointer;border-radius:10px;padding:10px 8px}.dtier.pick.sel{background:var(--acc2);outline:2px solid #1f7a5a}
 
 .emerald{background:linear-gradient(100deg,#0b6b4a 0%,#2ee59d 25%,#d6fff0 40%,#2ee59d 55%,#0b6b4a 75%,#7dffc4 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;font-weight:800;letter-spacing:.2px;filter:drop-shadow(0 0 3px rgba(46,229,157,.9)) drop-shadow(0 0 9px rgba(0,200,120,.65));animation:shine 2.6s linear infinite,glowE 1.8s ease-in-out infinite alternate;overflow:visible}
 @keyframes glowE{from{filter:drop-shadow(0 0 2px rgba(46,229,157,.7)) drop-shadow(0 0 6px rgba(0,190,110,.4))}to{filter:drop-shadow(0 0 5px rgba(120,255,200,1)) drop-shadow(0 0 14px rgba(0,210,130,.85))}}
@@ -225,16 +225,21 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
   <div class="row" style="margin-top:8px;gap:6px"><input id="admCode" placeholder="Код" style="flex:1;min-width:70px;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:16px"><input id="admAmt" type="number" inputmode="numeric" placeholder="₸" style="width:90px;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:16px"><button class="btn small" id="admAdd">Добавить</button></div>
  </div>
  <div class="card">
-  <b>Донат — особый цвет ника</b>
-  <p class="goal" style="margin:6px 0">Поддержи проект: чем больше сумма (тенге, суммируется), тем круче свечение ника.</p>
-  <div class="dtier"><span class="nm don1">✦ Янтарь</span><b>500 ₸</b></div>
-  <div class="dtier"><span class="nm don2">✦ Сапфир</span><b>1 000 ₸</b></div>
-  <div class="dtier"><span class="nm don3">✧ Аметист</span><b>2 000 ₸</b></div>
-  <div class="dtier"><span class="nm don4">❖ Рубин</span><b>5 000 ₸</b></div>
-  <div class="dtier"><span class="nm don5">♛ Бриллиант</span><b>10 000 ₸</b></div>
-  <p class="goal" style="margin:8px 0 0">Перевод Kaspi: 8 707 526 94 42. В комментарии напиши свой код: <b id="donCode">—</b>. Цвет включится после проверки.</p>
-  <div class="row" id="donAmts" style="margin-top:8px;gap:6px"><button class="btn small" data-a="500">Я перевёл 500</button><button class="btn small" data-a="1000">1000</button><button class="btn small" data-a="2000">2000</button><button class="btn small" data-a="5000">5000</button><button class="btn small" data-a="10000">10000</button></div>
-  <p class="goal" id="donMe" style="margin:6px 0 0"></p>
+  <b>Выделить свой ник цветом</b>
+  <p class="goal" style="margin:6px 0">Нажми на цвет, который хочешь:</p>
+  <div id="donTiers">
+   <div class="dtier pick" data-a="500"><span class="nm don1">✦ Янтарь</span><b>500 ₸</b></div>
+   <div class="dtier pick" data-a="1000"><span class="nm don2">✦ Сапфир</span><b>1 000 ₸</b></div>
+   <div class="dtier pick" data-a="2000"><span class="nm don3">✧ Аметист</span><b>2 000 ₸</b></div>
+   <div class="dtier pick" data-a="5000"><span class="nm don4">❖ Рубин</span><b>5 000 ₸</b></div>
+   <div class="dtier pick" data-a="10000"><span class="nm don5">♛ Бриллиант</span><b>10 000 ₸</b></div>
+  </div>
+  <div id="donSteps" style="display:none;margin-top:10px">
+   <p style="margin:0 0 6px"><b>1.</b> Переведи <b id="donSum"></b> на Kaspi: <b>8 707 526 94 42</b> <button class="btn small" id="donCopy">Копировать номер</button></p>
+   <p style="margin:0 0 8px"><b>2.</b> Нажми кнопку — цвет включится, как только я увижу перевод.</p>
+   <button class="btn" id="donSend" style="width:100%">Я перевёл</button>
+  </div>
+  <p class="goal" id="donMe" style="margin:8px 0 0"></p>
  </div>
  <div class="card">
   <b>Моё имя в рейтинге</b>
@@ -261,6 +266,6 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
 <script src="math.js?v=1"></script>
 <script src="ikt.js?v=1"></script>
 <script src="phys.js?v=2"></script>
-<script src="app.js?v=28"></script>
+<script src="app.js?v=29"></script>
 </body>
 </html>
