@@ -204,9 +204,9 @@ function rDraw(fail){
   if(rData)$('showIn').checked=rData.show!==false;
   $('goldNote').textContent=rData&&rData.gold?'★ У тебя золотой ник: марафон пройден, неправильных меньше 20%.':'Золотой ник: пройди полный марафон, где неправильных меньше 20%.';
   $('nickIn').classList.toggle('gold',!!(rData&&rData.gold));
-  if(!D){$('rVer').textContent='Версия 22 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
+  if(!D){$('rVer').textContent='Версия 23 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.n?(['🥇','🥈','🥉'][r.place-1]||r.place):'·'}</span><span class="nm${r.g?' gold':''}">${esc(r.nick)}${r.g?' ★':''}${r.me?' (ты)':''}</span><span class="c"><b>${r.n?r.best+'%':'—'}</b></span><span class="c">${r.n?r.avg+'%':'—'}</span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
-  $('rVer').textContent='Версия 22 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 23 · связь с рейтингом: '+rStat;
   list.insertAdjacentHTML('beforeend',`<div class="goal" style="margin-top:6px">Место — по лучшему результату, при равенстве — по среднему.</div>`+(fail?'<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>':''));
 }
 function rDrawMar(fail){
@@ -216,11 +216,11 @@ function rDrawMar(fail){
   $('mmPlace').textContent=D&&D.place?D.place+' из '+D.total:'—';
   $('mmKnow').textContent=me?me.pct+'%':'—';$('mmTime').textContent=me?fmtT(me.ms):'—';
   $('mmN').textContent=me?'Полных марафонов: '+me.runs:'В таблицу попадает полный марафон по всем вопросам предмета (все вопросы, ответив на каждый).';
-  $('rVer').textContent='Версия 22 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 23 · связь с рейтингом: '+rStat;
   if(!D){list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Верно</span><span class="c">Время</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm${r.g?' gold':''}">${esc(r.nick)}${r.g?' ★':''}${r.me?' (ты)':''}</span><span class="c"><b>${r.pct}%</b></span><span class="c">${fmtT(r.ms)}</span></div>`).join('')+'<div class="goal" style="margin-top:6px">Место: больше верных ответов, при равенстве быстрее.</div>':'Пока никого. Пройди полный марафон — и ты первый.';
 }
-$('nickSave').onclick=async()=>{const b=$('nickSave'),n=$('nickIn').value.trim();await rPost({nick:n,show:$('showIn').checked});b.textContent='Сохранено ✓';setTimeout(()=>{b.textContent='Сохранить'},2000)};
+$('nickSave').onclick=async()=>{const b=$('nickSave'),n=$('nickIn').value.trim();await rPost({nick:n,show:$('showIn').checked});const bad=rData&&n&&rData.nick!==n;b.textContent=bad?'Ник занят':'Сохранено ✓';if(bad)$('nickIn').value=rData.nick;setTimeout(()=>{b.textContent='Сохранить'},2000)};
 $('showIn').onchange=()=>rPost({show:$('showIn').checked});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')rSync()}); // вернулся в приложение — заново отправляем итоги
 rSync(); // при заходе: регистрируем устройство и отправляем итоги (по умолчанию участвуют все)

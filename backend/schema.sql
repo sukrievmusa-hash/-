@@ -133,3 +133,9 @@ create table if not exists mathrepeat.trainer_marathon (
 );
 alter table mathrepeat.trainer_marathon enable row level security;
 revoke all on mathrepeat.trainer_marathon from anon, authenticated;
+
+-- зарезервированные ники (только для своего устройства): «Муса»
+create table if not exists mathrepeat.trainer_reserved (norm text primary key, device_id text not null);
+alter table mathrepeat.trainer_reserved enable row level security;
+revoke all on mathrepeat.trainer_reserved from anon, authenticated;
+-- триггер mathrepeat.trainer_guard_nick: чужой устройству ник из списка заменяется прежним/случайным (см. миграцию trainer_reserved_nick_musa)
