@@ -35,9 +35,11 @@ h1{font-size:22px;margin:8px 0 4px}
 .toprow .c small{color:var(--mute);font-weight:500}
 .rbig{font-size:22px;font-weight:800}
 .toprow .place{width:30px;text-align:center;font-weight:700}
-.gold{background:linear-gradient(90deg,#b8860b,#f5c518,#b8860b);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;font-weight:800;filter:drop-shadow(0 0 4px rgba(245,197,24,.7));animation:glow 2.2s ease-in-out infinite alternate}
-@keyframes glow{from{filter:drop-shadow(0 0 2px rgba(245,197,24,.5))}to{filter:drop-shadow(0 0 7px rgba(245,197,24,.95))}}
+.gold{background:linear-gradient(100deg,#c9930a 0%,#ffd84a 25%,#fff6c2 40%,#ffd84a 55%,#c9930a 75%,#ffe27a 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;font-weight:800;letter-spacing:.2px;filter:drop-shadow(0 0 3px rgba(255,200,40,.9)) drop-shadow(0 0 9px rgba(255,170,0,.65));animation:shine 2.6s linear infinite,glow 1.8s ease-in-out infinite alternate}
+@keyframes shine{from{background-position:200% 0}to{background-position:-50% 0}}
+@keyframes glow{from{filter:drop-shadow(0 0 2px rgba(255,200,40,.7)) drop-shadow(0 0 6px rgba(255,170,0,.4))}to{filter:drop-shadow(0 0 5px rgba(255,210,60,1)) drop-shadow(0 0 14px rgba(255,160,0,.85))}}
 #nickIn.gold{font-weight:800}
+.toprow .nm.gold{overflow:visible}
 .toprow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .toprow b{font-variant-numeric:tabular-nums}
 #nickIn{flex:1;min-width:140px;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff}
@@ -230,6 +232,6 @@ select{padding:8px;border-radius:8px;border:1px solid var(--line);font-size:15px
 <script src="math.js?v=1"></script>
 <script src="ikt.js?v=1"></script>
 <script src="phys.js?v=2"></script>
-<script src="app.js?v=24"></script>
+<script src="app.js?v=25"></script>
 </body>
 </html>
