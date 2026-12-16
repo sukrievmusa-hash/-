@@ -139,3 +139,8 @@ create table if not exists mathrepeat.trainer_reserved (norm text primary key, d
 alter table mathrepeat.trainer_reserved enable row level security;
 revoke all on mathrepeat.trainer_reserved from anon, authenticated;
 -- триггер mathrepeat.trainer_guard_nick: чужой устройству ник из списка заменяется прежним/случайным (см. миграцию trainer_reserved_nick_musa)
+
+-- донаты в тенге: суммы вносит владелец вручную; уровни 500/1000/2000/5000/10000
+create table if not exists mathrepeat.trainer_donors (device_id text primary key, amount int not null default 0, updated_at timestamptz not null default now());
+alter table mathrepeat.trainer_donors enable row level security;
+revoke all on mathrepeat.trainer_donors from anon, authenticated;

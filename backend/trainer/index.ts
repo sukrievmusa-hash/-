@@ -17,6 +17,8 @@ const cleanNick = (v: unknown) => typeof v === "string" ? v.replace(/[\u0000-\u0
 const SUBJECTS = ["ikt", "math", "phys"];
 // изумрудный ник: владелец «Муса»
 const EMERALD = new Set(["02fbda6a-83c5-4dac-bdf6-fff056b255c7"]);
+// донаты в тенге (суммарно): 500 / 1000 / 2000 / 5000 / 10000 -> уровни 1..5; суммы вносит владелец вручную
+const tierOf = (a: number) => a >= 10000 ? 5 : a >= 5000 ? 4 : a >= 2000 ? 3 : a >= 1000 ? 2 : a >= 500 ? 1 : 0;
 const clamp = (v: unknown, lo: number, hi: number) => {
   const n = Math.floor(Number(v));
   return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo;
@@ -63,6 +65,7 @@ async function trainer(b: Record<string, unknown>) {
   const me = (await sql`select nick, show_top from mathrepeat.trainer where device_id = ${id}::text`)[0];
   // золотой ник: владелец зарезервированного ника (Муса) всегда; остальные — полный марафон, где неправильных меньше 20% (g от клиента; для старых записей — 81% и выше)
   const goldSet = new Set((await sql`select device_id from mathrepeat.trainer_marathon where g or pct >= 81 union select device_id from mathrepeat.trainer_reserved`).map((r) => r.device_id as string));
+  const donors = new Map((await sql`select device_id, amount from mathrepeat.trainer_donors`).map((r) => [r.device_id as string, tierOf(Number(r.amount))]));
   const subjects: Record<string, unknown> = {};
   for (const s of SUBJECTS) {
     // в таблице все участники (по умолчанию включены у всех); у кого нет тестов по предмету — внизу с прочерком
@@ -74,8 +77,8 @@ async function trainer(b: Record<string, unknown>) {
     const board = rows.filter((r) => r.show_top);
     const done = board.filter((r) => r.n > 0);
     const row = (r: typeof rows[number], i: number) => r.n > 0
-      ? { place: i + 1, nick: r.nick, best: r.best, avg: Math.round(r.sum / r.n), n: r.n, me: r.device_id === id, g: goldSet.has(r.device_id), e: EMERALD.has(r.device_id) }
-      : { place: 0, nick: r.nick, best: null, avg: null, n: 0, me: r.device_id === id, g: goldSet.has(r.device_id), e: EMERALD.has(r.device_id) };
+      ? { place: i + 1, nick: r.nick, best: r.best, avg: Math.round(r.sum / r.n), n: r.n, me: r.device_id === id, g: goldSet.has(r.device_id), e: EMERALD.has(r.device_id), d: donors.get(r.device_id) ?? 0 }
+      : { place: 0, nick: r.nick, best: null, avg: null, n: 0, me: r.device_id === id, g: goldSet.has(r.device_id), e: EMERALD.has(r.device_id), d: donors.get(r.device_id) ?? 0 };
     const top = board.slice(0, 30).map(row);
     const mine = rows.find((r) => r.device_id === id);
     const place = mine && mine.show_top && mine.n > 0 ? done.findIndex((r) => r.device_id === id) + 1 : 0;
@@ -94,14 +97,14 @@ async function trainer(b: Record<string, unknown>) {
       where x.subject = ${s}::text and (t.show_top or t.device_id = ${id}::text)
       order by x.pct desc, x.ms asc, t.created_at`;
     const board = rows.filter((r) => r.show_top);
-    const row = (r: typeof rows[number], i: number) => ({ place: i + 1, nick: r.nick, pct: r.pct, ms: r.ms, runs: r.runs, me: r.device_id === id, g: goldSet.has(r.device_id), e: EMERALD.has(r.device_id) });
+    const row = (r: typeof rows[number], i: number) => ({ place: i + 1, nick: r.nick, pct: r.pct, ms: r.ms, runs: r.runs, me: r.device_id === id, g: goldSet.has(r.device_id), e: EMERALD.has(r.device_id), d: donors.get(r.device_id) ?? 0 });
     const top = board.slice(0, 30).map(row);
     const mine = rows.find((r) => r.device_id === id);
     const place = mine && mine.show_top ? board.findIndex((r) => r.device_id === id) + 1 : 0;
     if (place > 30) top.push(row(mine!, place - 1));
     marathon[s] = { top, total: board.length, place, me: mine ? { pct: mine.pct, ms: mine.ms, runs: mine.runs } : null };
   }
-  return json({ emerald: EMERALD.has(id), gold: goldSet.has(id), nick: me?.nick ?? "", show: me?.show_top ?? true, subjects, marathon });
+  return json({ donor: donors.get(id) ?? 0, emerald: EMERALD.has(id), gold: goldSet.has(id), nick: me?.nick ?? "", show: me?.show_top ?? true, subjects, marathon });
 }
 
 Deno.serve(async (req: Request) => {
