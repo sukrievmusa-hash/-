@@ -13,7 +13,7 @@ function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>
 function fx(s){return esc(s).replace(/\[\[f:([^\]]+)\]\]/g,(_,p)=>{const [n,w,h,v]=p.split(','),k=1.2,u=`url(../ses1/f/${n}.svg)`;
   return `<span class="fimg" style="-webkit-mask-image:${u};mask-image:${u};width:${w*k}em;height:${h*k}em;vertical-align:${v*k}em"></span>`}).replace(/\[\[i:([^,\]]+),(\d+),(\d+)(,b)?\]\]/g,(_,f,w,h,b)=>`<img class="pimg${b?' big':''}" src="fiz/${f}" style="width:${w/100*(b?1.1:1.25)}em;height:auto" alt="">`).replace(/\n/g,'<br>')}
 
-function show(v){['home','quiz','res','rules','study','mar','top'].forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
+function show(v){['home','quiz','res','rules','study','mar','top','fast'].forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v||(v==='quiz'||v==='res')&&t.dataset.v===((S&&S.marathon)?'mar':'home')));
   if(S&&S.marathon&&!S.done){if(v==='quiz'){if(!S.since)S.since=Date.now()}else marSave()}window.scrollTo(0,0)}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{const v=t.dataset.v;if(S&&!S.done&&!S.marathon&&(v==='home'||v==='mar')){show('quiz');return}if(S&&!S.done&&S.marathon&&(v==='mar')){show('quiz');return} show(v);if(v==='mar')marRender();if(t.dataset.v==='top')topLoad()});
@@ -108,6 +108,40 @@ function renderStudy(){const t=$('sTopic').value,d=$('sDiff').value;
   const list=BANK.filter(q=>(!t||q.t===t)&&(!d||q.d===d));
   $('slist').innerHTML=`<div class="goal">${list.length} вопросов. Правильный ответ выделен зелёным.</div>`+list.map(q=>`<div class="card"><div class="row"><span class="badge d-${q.d}">${ST[q.d]} · ${WT[q.d]} б.</span><span class="tag">${TOPICS[q.t].ru}</span><span class="goal">№${q.n} в файле</span></div><div class="qtext">${fx(q.q)}</div><div style="color:var(--e);font-weight:700">✓ ${fx(q.o[0])}</div><div class="goal" style="margin-top:4px">Неверные: ${q.o.slice(1).map(fx).join(' · ')}</div></div>`).join('');
 }
+
+/* ---------- быстрый режим: читаешь готовый ответ, «запомнил» / «ещё раз». Ответы за ★★★ дают 3 балла — начинаем с них */
+let FQ=[],FI=null;
+const fKnown=()=>new Set(store(K('fastk'))||[]);
+function fMeter(){
+  const kn=fKnown(),c=cfg(),tot={e:0,m:0,h:0},got={e:0,m:0,h:0};
+  BANK.forEach(q=>{tot[q.d]++;if(kn.has(q.n))got[q.d]++});
+  const maxp=c.e*1+c.m*2+c.h*3;
+  const est=(g)=>{let s=0;for(const d of['e','m','h']){const p=tot[d]?g[d]/tot[d]:0;s+=c[d]*WT[d]*(p+(1-p)*0.2)}return s/maxp*100};
+  const now=est(got);
+  /* сколько ещё карточек до 60%: добавляем сначала ★★★, потом ★★, потом ★ */
+  const g2={...got};let need=0;
+  for(const d of['h','m','e']){while(g2[d]<tot[d]&&est(g2)<60){g2[d]++;need++}}
+  const done=est(g2)>=60;
+  $('fastMeter').innerHTML=`<div class="fmeter"><div class="goal">Прогноз на тесте (выученное + угадывание остального)</div><b>≈ ${Math.round(now)}%</b> <span class="goal">нужно 60%</span><div class="fbar"><i style="width:${Math.min(100,now)}%"></i><u style="left:60%"></u></div>
+  <div class="goal">Выучено: ★★★ ${got.h}/${tot.h} · ★★ ${got.m}/${tot.m} · ★ ${got.e}/${tot.e}</div>
+  <div style="margin-top:6px;font-weight:700">${now>=60?'🎉 Уже хватает на 60%. Дальше — запас.':done?'Осталось выучить ещё ~'+(need-0)+' карточек до 60% (сначала ★★★).':'Всего банка не хватит — надо ещё и угадывать.'}</div></div>`;
+}
+function fBuild(){
+  const kn=fKnown();FQ=BANK.filter(q=>!kn.has(q.n)).sort((a,b)=>WT[b.d]-WT[a.d]||a.n-b.n);
+}
+function fShow(){
+  fMeter();
+  const q=FQ[0];
+  if(!q){$('fastCard').innerHTML='<div class="card"><b>Все карточки выучены 🎉</b><div class="goal">Теперь пройди обычный тест, чтобы проверить себя.</div></div>';return}
+  $('fastCard').innerHTML=`<div class="card"><div class="row"><span class="badge d-${q.d}">${ST[q.d]} · ${WT[q.d]} б.</span><span class="tag">${TOPICS[q.t].ru}</span><span class="goal" style="margin-left:auto">осталось ${FQ.length}</span></div>
+  <div class="qtext" style="margin-top:8px">${fx(q.q)}</div>
+  <div class="fans">✓ ${fx(q.o[0])}</div>
+  <div class="fwrong">Не это: ${q.o.slice(1).map(fx).join(' · ')}</div>
+  <div class="frow"><button class="btn sec" id="fAgain">↻ Ещё раз</button><button class="btn" id="fOk">✓ Запомнил</button></div></div>`;
+  $('fOk').onclick=()=>{const kn=fKnown();kn.add(q.n);store(K('fastk'),[...kn]);FQ.shift();fShow()};
+  $('fAgain').onclick=()=>{FQ.shift();FQ.splice(Math.min(6,FQ.length),0,q);fShow()};
+}
+$('fastGo').onclick=()=>{fBuild();show('fast');fShow()};
 $('sTopic').onchange=renderStudy;$('sDiff').onchange=renderStudy;
 
 /* ---------- марафон: все вопросы предмета подряд, секундомер; прогресс сохраняется, можно прерваться */
@@ -158,7 +192,7 @@ $('instHide').onclick=hideInst;
 window.addEventListener('appinstalled',hideInst);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   /* всегда свежая версия: проверка обновления при каждом открытии, старые кэши удаляет sw.js, страница один раз перезагружается сама */
-  if(window.caches)caches.keys().then(k=>k.forEach(x=>{if(x.indexOf('trener')===0&&x!=='trener-v51')caches.delete(x)})).catch(()=>{});
+  if(window.caches)caches.keys().then(k=>k.forEach(x=>{if(x.indexOf('trener')===0&&x!=='trener-v52')caches.delete(x)})).catch(()=>{});
   let had=!!navigator.serviceWorker.controller,rl=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}had=true});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});
@@ -258,9 +292,9 @@ function rDraw(fail){
   const ni=$('nickIn');ni.classList.remove('gold','emerald','don1','don2','don3','don4','don5','don6');if(rData&&rData.st&&stCls(rData.st))ni.classList.add(stCls(rData.st));
   styleDraw();
   $('donMe').textContent=rData&&rData.donor?'Твой статус: '+DON[rData.donor][0]+' '+DON[rData.donor][1]:'';
-  if(!D){$('rVer').textContent='Версия 51 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
+  if(!D){$('rVer').textContent='Версия 52 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.n?(['🥇','🥈','🥉'][r.place-1]||r.place):'·'}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.n?r.best+'%':'—'}</b></span><span class="c">${r.n?r.avg+'%':'—'}</span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
-  $('rVer').textContent='Версия 51 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 52 · связь с рейтингом: '+rStat;
   list.insertAdjacentHTML('beforeend',`<div class="goal" style="margin-top:6px">Место — по лучшему результату, при равенстве — по среднему.</div>`+(fail?'<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>':''));
 }
 function rDrawMar(fail){
@@ -270,7 +304,7 @@ function rDrawMar(fail){
   $('mmPlace').textContent=D&&D.place?D.place+' из '+D.total:'—';
   $('mmKnow').textContent=me?me.pct+'%':'—';$('mmTime').textContent=me?fmtT(me.ms):'—';
   $('mmN').textContent=me?'Полных марафонов: '+me.runs:'В таблицу попадает полный марафон по всем вопросам предмета (все вопросы, ответив на каждый).';
-  $('rVer').textContent='Версия 51 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 52 · связь с рейтингом: '+rStat;
   if(!D){list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Верно</span><span class="c">Время</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.pct}%</b></span><span class="c">${fmtT(r.ms)}</span></div>`).join('')+'<div class="goal" style="margin-top:6px">Место: больше верных ответов, при равенстве быстрее.</div>':'Пока никого. Пройди полный марафон — и ты первый.';
 }

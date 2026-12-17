@@ -159,6 +159,12 @@ input,textarea{-webkit-user-select:text;user-select:text}
 /* большая кнопка «Начать тест» */
 #start{display:block;width:100%;min-height:68px;font-size:21px;font-weight:800;border-radius:16px;letter-spacing:.3px;box-shadow:0 6px 16px rgba(31,111,92,.32)}
 #start:active{transform:scale(.98)}
+
+/* быстрый режим */
+.fmeter b{font-size:26px}.fbar{height:12px;border-radius:8px;background:#e9e2d3;margin:8px 0;overflow:hidden;position:relative}.fbar i{display:block;height:100%;background:linear-gradient(90deg,#c58a1d,#1f6f5c);transition:width .4s}.fbar u{position:absolute;top:-2px;bottom:-2px;width:2px;background:#222;opacity:.6}
+.fans{margin:12px 0;padding:14px;border-radius:14px;background:#e4f3ec;color:#14543f;font-weight:800;font-size:19px;line-height:1.35}
+.fwrong{font-size:13px;color:var(--mute);line-height:1.5}
+.frow{display:flex;gap:10px;margin-top:12px}.frow .btn{flex:1;min-height:60px;font-size:17px;border-radius:14px}
 </style>
 </head>
 <body>
@@ -199,6 +205,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
   <label class="chk"><input type="checkbox" id="instant" checked> Показывать ответ сразу (тренировка)</label>
   <label class="chk"><input type="checkbox" id="weak" checked> Чаще давать темы, где я ошибаюсь</label>
   <div class="row" style="margin-top:8px"><button class="btn" id="start">Начать тест</button></div>
+  <button class="btn sec" id="fastGo" style="width:100%;margin-top:10px;min-height:54px;font-size:16px">⚡ Быстро выучить — путь к 60%</button>
   <p class="goal" style="margin-bottom:0">Совет: сначала открой «Шпаргалки» по слабой теме, потом делай тест. Ошибки попадут в разбор в конце.</p>
  </div>
 
@@ -313,6 +320,10 @@ input,textarea{-webkit-user-select:text;user-select:text}
 <div id="v-rules" class="hide"><div id="rules"></div></div>
 
 <!-- STUDY -->
+<div id="v-fast" class="hide">
+ <div class="card" id="fastMeter"></div>
+ <div id="fastCard"></div>
+</div>
 <div id="v-study" class="hide">
  <div class="card row">
   <select id="sTopic"></select>
@@ -326,6 +337,6 @@ input,textarea{-webkit-user-select:text;user-select:text}
 <script src="math.js?v=1"></script>
 <script src="ikt.js?v=1"></script>
 <script src="phys.js?v=2"></script>
-<script src="app.js?v=51"></script>
+<script src="app.js?v=52"></script>
 </body>
 </html>
