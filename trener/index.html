@@ -155,6 +155,10 @@ input,textarea{-webkit-user-select:text;user-select:text}
 /* золото за марафон — спокойное: ярче «тусклого», но слабее платных цветов (мягкий блик, лёгкое свечение, медленно) */
 .gold{background-image:linear-gradient(100deg,#8a6512 0%,#c9a02e 35%,#e6c04e 50%,#c9a02e 65%,#8a6512 100%)!important;background-size:250% 100%!important;filter:drop-shadow(0 0 1px rgba(230,190,70,.45))!important;animation:shine 7s linear infinite!important;font-weight:800!important}
 #nickIn.gold{color:#9a7414!important;text-shadow:0 0 3px #c9a02e55!important}
+
+/* большая кнопка «Начать тест» */
+#start{display:block;width:100%;min-height:68px;font-size:21px;font-weight:800;border-radius:16px;letter-spacing:.3px;box-shadow:0 6px 16px rgba(31,111,92,.32)}
+#start:active{transform:scale(.98)}
 </style>
 </head>
 <body>
@@ -196,6 +200,12 @@ input,textarea{-webkit-user-select:text;user-select:text}
   <label class="chk"><input type="checkbox" id="weak" checked> Чаще давать темы, где я ошибаюсь</label>
   <div class="row" style="margin-top:8px"><button class="btn" id="start">Начать тест</button></div>
   <p class="goal" style="margin-bottom:0">Совет: сначала открой «Шпаргалки» по слабой теме, потом делай тест. Ошибки попадут в разбор в конце.</p>
+ </div>
+
+ <div class="card" id="homeTop" style="display:none">
+  <div class="row" style="justify-content:space-between;align-items:baseline"><b style="font-size:17px">🏆 Рейтинг</b><span class="goal" id="homeTopMe" style="margin:0"></span></div>
+  <div id="homeTopList" style="margin-top:6px"></div>
+  <button class="btn sec" id="homeTopGo" style="width:100%;margin-top:10px;min-height:48px">Открыть весь рейтинг →</button>
  </div>
 </div>
 
@@ -316,6 +326,6 @@ input,textarea{-webkit-user-select:text;user-select:text}
 <script src="math.js?v=1"></script>
 <script src="ikt.js?v=1"></script>
 <script src="phys.js?v=2"></script>
-<script src="app.js?v=48"></script>
+<script src="app.js?v=49"></script>
 </body>
 </html>

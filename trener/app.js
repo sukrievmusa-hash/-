@@ -38,7 +38,7 @@ function setSubject(k){
   $('sTopic').innerHTML='<option value="">Все темы</option>'+Object.entries(TOPICS).map(([t,T])=>`<option value="${t}">${T.ru}</option>`).join('');
   renderHist();renderStudy();marRender();show('home');
 }
-document.querySelectorAll('#subj div').forEach(d=>d.onclick=()=>setSubject(d.dataset.s));
+document.querySelectorAll('#subj div').forEach(d=>d.onclick=()=>{setSubject(d.dataset.s);homeTopDraw()});
 
 /* ---------- тест */
 function pick(){
@@ -158,7 +158,7 @@ $('instHide').onclick=hideInst;
 window.addEventListener('appinstalled',hideInst);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   /* всегда свежая версия: проверка обновления при каждом открытии, старые кэши удаляет sw.js, страница один раз перезагружается сама */
-  if(window.caches)caches.keys().then(k=>k.forEach(x=>{if(x.indexOf('trener')===0&&x!=='trener-v48')caches.delete(x)})).catch(()=>{});
+  if(window.caches)caches.keys().then(k=>k.forEach(x=>{if(x.indexOf('trener')===0&&x!=='trener-v49')caches.delete(x)})).catch(()=>{});
   let had=!!navigator.serviceWorker.controller,rl=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}had=true});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});
@@ -220,8 +220,22 @@ function styleDraw(){
   row.innerHTML=['auto',...o,'none'].map(k=>`<span class="schip${k===cur?' on':''}" data-st="${k}"><span class="${stCls(k)}">${k==='auto'?'Авто':k==='none'?'Без цвета':STN[k]}</span></span>`).join('');
 }
 $('styleRow').onclick=e=>{const c=e.target.closest('.schip');if(c)rPost({style:c.dataset.st})};
+/* рейтинг на главной: топ-5 по текущему предмету */
+function homeTopDraw(){
+  const box=$('homeTop');if(!box)return;
+  const D=rData&&rData.subjects&&rData.subjects[SK];
+  if(!D||!D.top||!D.top.length){box.style.display='none';return}
+  box.style.display='';
+  const rows=D.top.filter(r=>r.n>0).slice(0,5);
+  const mine=D.top.find(r=>r.me);
+  $('homeTopMe').textContent=D.place?'Твоё место: '+D.place+' из '+D.total:'';
+  let html=rows.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.best}%</b></span></div>`).join('');
+  if(mine&&mine.n>0&&!rows.some(r=>r.me))html+=`<div class="toprow me"><span class="place">${mine.place}</span><span class="nm${nmCls(mine)}">${esc(mine.nick)}${nmMark(mine)} (ты)</span><span class="c"><b>${mine.best}%</b></span></div>`;
+  $('homeTopList').innerHTML=html||'<span class="goal">Пока никого. Пройди тест — и ты первый.</span>';
+}
+$('homeTopGo').onclick=()=>{rSub=SK;show('top');topLoad()};
 function rDraw(fail){
-  donDraw();
+  homeTopDraw();donDraw();
   const list=$('topList');if(!list||!rSub)return;
   document.querySelectorAll('#rMode div').forEach(d=>d.classList.toggle('on',d.dataset.m===rMode));
   $('rTest').classList.toggle('hide',rMode!=='test');$('rMar').style.display=rMode==='mar'?'':'none';
@@ -238,9 +252,9 @@ function rDraw(fail){
   const ni=$('nickIn');ni.classList.remove('gold','emerald','don1','don2','don3','don4','don5','don6');if(rData&&rData.st&&stCls(rData.st))ni.classList.add(stCls(rData.st));
   styleDraw();
   $('donMe').textContent=rData&&rData.donor?'Твой статус: '+DON[rData.donor][0]+' '+DON[rData.donor][1]:'';
-  if(!D){$('rVer').textContent='Версия 48 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
+  if(!D){$('rVer').textContent='Версия 49 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.n?(['🥇','🥈','🥉'][r.place-1]||r.place):'·'}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.n?r.best+'%':'—'}</b></span><span class="c">${r.n?r.avg+'%':'—'}</span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
-  $('rVer').textContent='Версия 48 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 49 · связь с рейтингом: '+rStat;
   list.insertAdjacentHTML('beforeend',`<div class="goal" style="margin-top:6px">Место — по лучшему результату, при равенстве — по среднему.</div>`+(fail?'<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>':''));
 }
 function rDrawMar(fail){
@@ -250,7 +264,7 @@ function rDrawMar(fail){
   $('mmPlace').textContent=D&&D.place?D.place+' из '+D.total:'—';
   $('mmKnow').textContent=me?me.pct+'%':'—';$('mmTime').textContent=me?fmtT(me.ms):'—';
   $('mmN').textContent=me?'Полных марафонов: '+me.runs:'В таблицу попадает полный марафон по всем вопросам предмета (все вопросы, ответив на каждый).';
-  $('rVer').textContent='Версия 48 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 49 · связь с рейтингом: '+rStat;
   if(!D){list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Верно</span><span class="c">Время</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.pct}%</b></span><span class="c">${fmtT(r.ms)}</span></div>`).join('')+'<div class="goal" style="margin-top:6px">Место: больше верных ответов, при равенстве быстрее.</div>':'Пока никого. Пройди полный марафон — и ты первый.';
 }
@@ -263,4 +277,4 @@ rSync(); // при заходе: регистрируем устройство �
 (function(){const a=$('ann');if(!a||store('tr_ann1'))return;a.classList.remove('hide');
   $('annX').onclick=()=>{a.classList.add('hide');store('tr_ann1',1)};
   $('annGo').onclick=()=>{a.classList.add('hide');store('tr_ann1',1);show('top');topLoad();setTimeout(()=>{const c=$('donTiers');c&&c.scrollIntoView({behavior:'smooth',block:'start'})},300)}})();
-setSubject('ikt');
+setSubject('ikt');homeTopDraw();rPost();
