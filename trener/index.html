@@ -152,9 +152,9 @@ input,textarea{-webkit-user-select:text;user-select:text}
 #nickIn.don6{background:#2a1060!important;background-image:none!important;color:#ffe9a8!important;-webkit-text-fill-color:#ffe9a8!important;animation:none!important;font-weight:800;border-radius:12px;box-shadow:0 0 0 1.5px #ffd84a,0 0 10px rgba(170,80,255,.5);text-shadow:0 0 6px #ffd84a99}
 #nickIn.don6::after{display:none}
 
-/* золото за марафон — тусклое (без доната, без свечения и блеска) */
-.gold{background-image:linear-gradient(100deg,#7a6020,#a8873a 50%,#7a6020)!important;background-size:100% 100%!important;filter:none!important;animation:none!important;font-weight:700!important}
-#nickIn.gold{color:#8a6a1f!important;text-shadow:none!important}
+/* золото за марафон — спокойное: ярче «тусклого», но слабее платных цветов (мягкий блик, лёгкое свечение, медленно) */
+.gold{background-image:linear-gradient(100deg,#8a6512 0%,#c9a02e 35%,#e6c04e 50%,#c9a02e 65%,#8a6512 100%)!important;background-size:250% 100%!important;filter:drop-shadow(0 0 1px rgba(230,190,70,.45))!important;animation:shine 7s linear infinite!important;font-weight:800!important}
+#nickIn.gold{color:#9a7414!important;text-shadow:0 0 3px #c9a02e55!important}
 </style>
 </head>
 <body>
@@ -316,6 +316,6 @@ input,textarea{-webkit-user-select:text;user-select:text}
 <script src="math.js?v=1"></script>
 <script src="ikt.js?v=1"></script>
 <script src="phys.js?v=2"></script>
-<script src="app.js?v=47"></script>
+<script src="app.js?v=48"></script>
 </body>
 </html>
