@@ -1,7 +1,7 @@
 /* Тренажёр к тесту: тот же движок, что у Қазақ тілі-1, для нескольких предметов (SUBJECTS из math.js, phys.js). */
 const ST={e:'★',m:'★★',h:'★★★'},WT={e:1,m:2,h:3},LET='ABCDE';
 /* настройки теста по предметам: число вопросов (лёгких/средних/сложных) и минуты */
-const CFG={ikt:{e:8,m:8,h:9,min:30},math:{e:6,m:7,h:7,min:40},phys:{e:8,m:8,h:9,min:30}};
+const CFG={eng:{e:8,m:8,h:9,min:30},ikt:{e:8,m:8,h:9,min:30},math:{e:6,m:7,h:7,min:40},phys:{e:8,m:8,h:9,min:30}};
 const cfg=()=>CFG[SK]||CFG.math;
 const $=id=>document.getElementById(id);
 let SK='math',SUB=null,BANK=[],TOPICS={},S=null,TI=null;
@@ -192,7 +192,7 @@ $('instHide').onclick=hideInst;
 window.addEventListener('appinstalled',hideInst);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   /* всегда свежая версия: проверка обновления при каждом открытии, старые кэши удаляет sw.js, страница один раз перезагружается сама */
-  if(window.caches)caches.keys().then(k=>k.forEach(x=>{if(x.indexOf('trener')===0&&x!=='trener-v53')caches.delete(x)})).catch(()=>{});
+  if(window.caches)caches.keys().then(k=>k.forEach(x=>{if(x.indexOf('trener')===0&&x!=='trener-v54')caches.delete(x)})).catch(()=>{});
   let had=!!navigator.serviceWorker.controller,rl=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}had=true});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});
@@ -292,9 +292,9 @@ function rDraw(fail){
   const ni=$('nickIn');ni.classList.remove('gold','emerald','don1','don2','don3','don4','don5','don6');if(rData&&rData.st&&stCls(rData.st))ni.classList.add(stCls(rData.st));
   styleDraw();
   $('donMe').textContent=rData&&rData.donor?'Твой статус: '+DON[rData.donor][0]+' '+DON[rData.donor][1]:'';
-  if(!D){$('rVer').textContent='Версия 53 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
+  if(!D){$('rVer').textContent='Версия 54 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.n?(['🥇','🥈','🥉'][r.place-1]||r.place):'·'}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.n?r.best+'%':'—'}</b></span><span class="c">${r.n?r.avg+'%':'—'}</span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
-  $('rVer').textContent='Версия 53 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 54 · связь с рейтингом: '+rStat;
   list.insertAdjacentHTML('beforeend',`<div class="goal" style="margin-top:6px">Место — по лучшему результату, при равенстве — по среднему.</div>`+(fail?'<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>':''));
 }
 function rDrawMar(fail){
@@ -304,7 +304,7 @@ function rDrawMar(fail){
   $('mmPlace').textContent=D&&D.place?D.place+' из '+D.total:'—';
   $('mmKnow').textContent=me?me.pct+'%':'—';$('mmTime').textContent=me?fmtT(me.ms):'—';
   $('mmN').textContent=me?'Полных марафонов: '+me.runs:'В таблицу попадает полный марафон по всем вопросам предмета (все вопросы, ответив на каждый).';
-  $('rVer').textContent='Версия 53 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 54 · связь с рейтингом: '+rStat;
   if(!D){list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Верно</span><span class="c">Время</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.pct}%</b></span><span class="c">${fmtT(r.ms)}</span></div>`).join('')+'<div class="goal" style="margin-top:6px">Место: больше верных ответов, при равенстве быстрее.</div>':'Пока никого. Пройди полный марафон — и ты первый.';
 }
@@ -317,4 +317,4 @@ rSync(); // при заходе: регистрируем устройство �
 (function(){const a=$('ann');if(!a||store('tr_ann1'))return;a.classList.remove('hide');
   $('annX').onclick=()=>{a.classList.add('hide');store('tr_ann1',1)};
   $('annGo').onclick=()=>{a.classList.add('hide');store('tr_ann1',1);show('top');topLoad();setTimeout(()=>{const c=$('donTiers');c&&c.scrollIntoView({behavior:'smooth',block:'start'})},300)}})();
-setSubject('ikt');homeTopDraw();rPost();
+setSubject('eng');homeTopDraw();rPost();

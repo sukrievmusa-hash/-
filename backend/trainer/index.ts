@@ -14,7 +14,7 @@ const json = (d: unknown, status = 200) =>
   new Response(JSON.stringify(d), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const cleanNick = (v: unknown) => typeof v === "string" ? v.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 20) : "";
-const SUBJECTS = ["ikt", "math", "phys"];
+const SUBJECTS = ["eng", "ikt", "math", "phys"];
 // изумрудный ник: владелец «Муса»
 const EMERALD = new Set(["02fbda6a-83c5-4dac-bdf6-fff056b255c7"]);
 // донаты в тенге (суммарно): 500 / 1000 / 2000 / 5000 / 10000 / 15000 -> уровни 1..6; суммы вносит владелец вручную
