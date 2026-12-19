@@ -77,7 +77,7 @@ function renderQ(){
   document.querySelectorAll('#nav span').forEach(s=>s.onclick=()=>{S.i=+s.dataset.k;renderQ()});
 }
 function expHTML(q,a){const ok=a===0,T=TOPICS[q.t];
-  return `<div class="exp ${ok?'':'wrong'}"><b>${ok?'✅ Верно':'❌ Неверно'}</b> — правильно: <b>${fx(q.o[0])}</b>${q.r?`<div class="tr">🇷🇺 ${esc(q.r)}</div>`:''}<div style="margin-top:6px"><b>Шпаргалка (${T.ru}):</b> ${esc(T.short)}</div></div>`}
+  return `<div class="exp ${ok?'':'wrong'}"><b>${ok?'✅ Верно':'❌ Неверно'}</b> — правильно: <b>${fx(q.o[0])}</b>${q.r?`<div class="tr">🇷🇺 ${esc(q.r)}</div>`:''}${(SUB&&SUB.gloss)?SUB.gloss(q):`<div style="margin-top:6px"><b>Шпаргалка (${T.ru}):</b> ${esc(T.short)}</div>`}</div>`}
 $('prev').onclick=()=>{if(S.i>0){S.i--;renderQ();if(S.marathon)marSave2()}};
 $('next').onclick=()=>{if(S.i<S.qs.length-1){S.i++;renderQ();if(S.marathon)marSave2()}else finish(false)};
 function marSave2(){const s=S.since;marSave();S.since=s||Date.now()}
@@ -136,7 +136,7 @@ function fShow(){
   $('fastCard').innerHTML=`<div class="card"><div class="row"><span class="badge d-${q.d}">${ST[q.d]} · ${WT[q.d]} б.</span><span class="tag">${TOPICS[q.t].ru}</span><span class="goal" style="margin-left:auto">осталось ${FQ.length}</span></div>
   <div class="qtext" style="margin-top:8px">${fx(q.q)}</div>
   <div class="fans">✓ ${fx(q.o[0])}</div>${q.r?`<div class="tr">🇷🇺 ${esc(q.r)}</div>`:''}
-  <div class="fwrong">Не это: ${q.o.slice(1).map(fx).join(' · ')}</div>
+  <div class="fwrong">Не это: ${q.o.slice(1).map(fx).join(' · ')}</div>${(SUB&&SUB.gloss)?SUB.gloss(q):''}
   <div class="frow"><button class="btn sec" id="fAgain">↻ Ещё раз</button><button class="btn" id="fOk">✓ Запомнил</button></div></div>`;
   $('fOk').onclick=()=>{const kn=fKnown();kn.add(q.n);store(K('fastk'),[...kn]);FQ.shift();fShow()};
   $('fAgain').onclick=()=>{FQ.shift();FQ.splice(Math.min(6,FQ.length),0,q);fShow()};
@@ -192,7 +192,7 @@ $('instHide').onclick=hideInst;
 window.addEventListener('appinstalled',hideInst);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   /* всегда свежая версия: проверка обновления при каждом открытии, старые кэши удаляет sw.js, страница один раз перезагружается сама */
-  if(window.caches)caches.keys().then(k=>k.forEach(x=>{if(x.indexOf('trener')===0&&x!=='trener-v56')caches.delete(x)})).catch(()=>{});
+  if(window.caches)caches.keys().then(k=>k.forEach(x=>{if(x.indexOf('trener')===0&&x!=='trener-v57')caches.delete(x)})).catch(()=>{});
   let had=!!navigator.serviceWorker.controller,rl=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}had=true});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});
@@ -292,9 +292,9 @@ function rDraw(fail){
   const ni=$('nickIn');ni.classList.remove('gold','emerald','don1','don2','don3','don4','don5','don6');if(rData&&rData.st&&stCls(rData.st))ni.classList.add(stCls(rData.st));
   styleDraw();
   $('donMe').textContent=rData&&rData.donor?'Твой статус: '+DON[rData.donor][0]+' '+DON[rData.donor][1]:'';
-  if(!D){$('rVer').textContent='Версия 56 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
+  if(!D){$('rVer').textContent='Версия 57 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.n?(['🥇','🥈','🥉'][r.place-1]||r.place):'·'}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.n?r.best+'%':'—'}</b></span><span class="c">${r.n?r.avg+'%':'—'}</span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
-  $('rVer').textContent='Версия 56 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 57 · связь с рейтингом: '+rStat;
   list.insertAdjacentHTML('beforeend',`<div class="goal" style="margin-top:6px">Место — по лучшему результату, при равенстве — по среднему.</div>`+(fail?'<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>':''));
 }
 function rDrawMar(fail){
@@ -304,7 +304,7 @@ function rDrawMar(fail){
   $('mmPlace').textContent=D&&D.place?D.place+' из '+D.total:'—';
   $('mmKnow').textContent=me?me.pct+'%':'—';$('mmTime').textContent=me?fmtT(me.ms):'—';
   $('mmN').textContent=me?'Полных марафонов: '+me.runs:'В таблицу попадает полный марафон по всем вопросам предмета (все вопросы, ответив на каждый).';
-  $('rVer').textContent='Версия 56 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 57 · связь с рейтингом: '+rStat;
   if(!D){list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Верно</span><span class="c">Время</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.pct}%</b></span><span class="c">${fmtT(r.ms)}</span></div>`).join('')+'<div class="goal" style="margin-top:6px">Место: больше верных ответов, при равенстве быстрее.</div>':'Пока никого. Пройди полный марафон — и ты первый.';
 }
