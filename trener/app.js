@@ -77,7 +77,7 @@ function renderQ(){
   document.querySelectorAll('#nav span').forEach(s=>s.onclick=()=>{S.i=+s.dataset.k;renderQ()});
 }
 function expHTML(q,a){const ok=a===0,T=TOPICS[q.t];
-  return `<div class="exp ${ok?'':'wrong'}"><b>${ok?'✅ Верно':'❌ Неверно'}</b> — правильно: <b>${fx(q.o[0])}</b>${q.r?`<div class="tr">🇷🇺 ${esc(q.r)}</div>`:''}${(SUB&&SUB.gloss)?SUB.gloss(q):`<div style="margin-top:6px"><b>Шпаргалка (${T.ru}):</b> ${esc(T.short)}</div>`}</div>`}
+  return `<div class="exp ${ok?'':'wrong'}"><b>${ok?'Верно':'Неверно'}</b> — правильно: <b>${fx(q.o[0])}</b>${q.r?`<div class="tr"><span class="trl">RU</span> ${esc(q.r)}</div>`:''}${(SUB&&SUB.gloss)?SUB.gloss(q):`<div style="margin-top:6px"><b>Шпаргалка (${T.ru}):</b> ${esc(T.short)}</div>`}</div>`}
 $('prev').onclick=()=>{if(S.i>0){S.i--;renderQ();if(S.marathon)marSave2()}};
 $('next').onclick=()=>{if(S.i<S.qs.length-1){S.i++;renderQ();if(S.marathon)marSave2()}else finish(false)};
 function marSave2(){const s=S.since;marSave();S.since=s||Date.now()}
@@ -93,12 +93,12 @@ function finish(timeout){
   const st=store(K('topic'))||{};S.qs.forEach((q,k)=>{const s=st[q.t]||{n:0,ok:0};s.n++;if(S.ans[k]===0)s.ok++;st[q.t]=s});store(K('topic'),st);
   $('rpct').textContent=pct+'%';$('rpct').style.color=pct>=60?'var(--e)':'var(--bad)';
   const need=Math.ceil(tot*0.6)-got;
-  $('rtxt').innerHTML=`${got} из ${tot} баллов · ${ok} из ${N} вопросов верно${timeout?' · время вышло':''}${S.marathon?`<br>Марафон: время <b>${fmtT(marMs)}</b> · отвечено ${N} из ${marAll}`:''}<br>${pct>=60?'Цель 60% достигнута 🎯':`До цели не хватает ${need} б. (≈ ${Math.ceil(need/3)} сложных или ${need} лёгких)`}`;
+  $('rtxt').innerHTML=`${got} из ${tot} баллов · ${ok} из ${N} вопросов верно${timeout?' · время вышло':''}${S.marathon?`<br>Марафон: время <b>${fmtT(marMs)}</b> · отвечено ${N} из ${marAll}`:''}<br>${pct>=60?'Цель 60% достигнута':`До цели не хватает ${need} б. (≈ ${Math.ceil(need/3)} сложных или ${need} лёгких)`}`;
   const by=f=>{const m={};S.qs.forEach((q,k)=>{const key=f(q);m[key]=m[key]||{n:0,ok:0};m[key].n++;if(S.ans[k]===0)m[key].ok++});return m};
   const bd=by(q=>q.d);$('rdiff').innerHTML=['e','m','h'].map(d=>bd[d]?`<tr><td><span class="badge d-${d}">${ST[d]} · ${WT[d]} б.</span></td><td>${bd[d].ok} / ${bd[d].n} вопр. = ${bd[d].ok*WT[d]} б.</td></tr>`:'').join('');
   const bt=by(q=>q.t);$('rtop').innerHTML=Object.entries(bt).sort((a,b)=>a[1].ok/a[1].n-b[1].ok/b[1].n).map(([t,v])=>`<tr><td style="color:${v.ok/v.n<0.6?'var(--bad)':'inherit'}">${TOPICS[t].ru}</td><td>${v.ok} / ${v.n}</td></tr>`).join('');
   const ms=S.qs.map((q,k)=>[q,S.ans[k]]).filter(([q,a])=>a!==0);
-  $('rmist').innerHTML=ms.length?ms.map(([q,a])=>`<div class="mist"><div style="font-weight:600">№${q.n}. ${fx(q.q)}</div>${a!==null?`<div class="w">${fx(q.o[a])}</div>`:'<div class="goal">нет ответа</div>'}<div class="c">✓ ${fx(q.o[0])}</div><div class="goal">${esc(TOPICS[q.t].short)}</div></div>`).join(''):'<p>Ошибок нет 👏</p>';
+  $('rmist').innerHTML=ms.length?ms.map(([q,a])=>`<div class="mist"><div style="font-weight:600">№${q.n}. ${fx(q.q)}</div>${a!==null?`<div class="w">${fx(q.o[a])}</div>`:'<div class="goal">нет ответа</div>'}<div class="c">✓ ${fx(q.o[0])}</div><div class="goal">${esc(TOPICS[q.t].short)}</div></div>`).join(''):'<p>Ошибок нет</p>';
   if(S.marathon){store(K('marlast'),{pct,ms:marMs,n:N});store(K('mar'),null)}
   show('res');renderHist();
 }
@@ -106,7 +106,7 @@ function finish(timeout){
 /* ---------- все вопросы */
 function renderStudy(){const t=$('sTopic').value,d=$('sDiff').value;
   const list=BANK.filter(q=>(!t||q.t===t)&&(!d||q.d===d));
-  $('slist').innerHTML=`<div class="goal">${list.length} вопросов. Правильный ответ выделен зелёным.</div>`+list.map(q=>`<div class="card"><div class="row"><span class="badge d-${q.d}">${ST[q.d]} · ${WT[q.d]} б.</span><span class="tag">${TOPICS[q.t].ru}</span><span class="goal">№${q.n} в файле</span></div><div class="qtext">${fx(q.q)}</div><div style="color:var(--e);font-weight:700">✓ ${fx(q.o[0])}</div>${q.r?`<div class="tr">🇷🇺 ${esc(q.r)}</div>`:''}<div class="goal" style="margin-top:4px">Неверные: ${q.o.slice(1).map(fx).join(' · ')}</div></div>`).join('');
+  $('slist').innerHTML=`<div class="goal">${list.length} вопросов. Правильный ответ выделен зелёным.</div>`+list.map(q=>`<div class="card"><div class="row"><span class="badge d-${q.d}">${ST[q.d]} · ${WT[q.d]} б.</span><span class="tag">${TOPICS[q.t].ru}</span><span class="goal">№${q.n} в файле</span></div><div class="qtext">${fx(q.q)}</div><div style="color:var(--e);font-weight:700">✓ ${fx(q.o[0])}</div>${q.r?`<div class="tr"><span class="trl">RU</span> ${esc(q.r)}</div>`:''}<div class="goal" style="margin-top:4px">Неверные: ${q.o.slice(1).map(fx).join(' · ')}</div></div>`).join('');
 }
 
 /* ---------- быстрый режим: читаешь готовый ответ, «запомнил» / «ещё раз». Ответы за ★★★ дают 3 балла — начинаем с них */
@@ -124,7 +124,7 @@ function fMeter(){
   const done=est(g2)>=60;
   $('fastMeter').innerHTML=`<div class="fmeter"><div class="goal">Прогноз на тесте (выученное + угадывание остального)</div><b>≈ ${Math.round(now)}%</b> <span class="goal">нужно 60%</span><div class="fbar"><i style="width:${Math.min(100,now)}%"></i><u style="left:60%"></u></div>
   <div class="goal">Выучено: ★★★ ${got.h}/${tot.h} · ★★ ${got.m}/${tot.m} · ★ ${got.e}/${tot.e}</div>
-  <div style="margin-top:6px;font-weight:700">${now>=60?'🎉 Уже хватает на 60%. Дальше — запас.':done?'Осталось выучить ещё ~'+(need-0)+' карточек до 60% (сначала ★★★).':'Всего банка не хватит — надо ещё и угадывать.'}</div></div>`;
+  <div style="margin-top:6px;font-weight:700">${now>=60?'Уже хватает на 60%. Дальше — запас.':done?'Осталось выучить ещё ~'+(need-0)+' карточек до 60% (сначала ★★★).':'Всего банка не хватит — надо ещё и угадывать.'}</div></div>`;
 }
 function fBuild(){
   const kn=fKnown();FQ=BANK.filter(q=>!kn.has(q.n)).sort((a,b)=>WT[b.d]-WT[a.d]||a.n-b.n);
@@ -132,10 +132,10 @@ function fBuild(){
 function fShow(){
   fMeter();
   const q=FQ[0];
-  if(!q){$('fastCard').innerHTML='<div class="card"><b>Все карточки выучены 🎉</b><div class="goal">Теперь пройди обычный тест, чтобы проверить себя.</div></div>';return}
+  if(!q){$('fastCard').innerHTML='<div class="card"><b>Все карточки выучены</b><div class="goal">Теперь пройди обычный тест, чтобы проверить себя.</div></div>';return}
   $('fastCard').innerHTML=`<div class="card"><div class="row"><span class="badge d-${q.d}">${ST[q.d]} · ${WT[q.d]} б.</span><span class="tag">${TOPICS[q.t].ru}</span><span class="goal" style="margin-left:auto">осталось ${FQ.length}</span></div>
   <div class="qtext" style="margin-top:8px">${fx(q.q)}</div>
-  <div class="fans">✓ ${fx(q.o[0])}</div>${q.r?`<div class="tr">🇷🇺 ${esc(q.r)}</div>`:''}
+  <div class="fans">✓ ${fx(q.o[0])}</div>${q.r?`<div class="tr"><span class="trl">RU</span> ${esc(q.r)}</div>`:''}
   <div class="fwrong">Не это: ${q.o.slice(1).map(fx).join(' · ')}</div>${(SUB&&SUB.gloss)?SUB.gloss(q):''}
   <div class="frow"><button class="btn sec" id="fAgain">↻ Ещё раз</button><button class="btn" id="fOk">✓ Запомнил</button></div></div>`;
   $('fOk').onclick=()=>{const kn=fKnown();kn.add(q.n);store(K('fastk'),[...kn]);FQ.shift();fShow()};
@@ -192,7 +192,7 @@ $('instHide').onclick=hideInst;
 window.addEventListener('appinstalled',hideInst);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   /* всегда свежая версия: проверка обновления при каждом открытии, старые кэши удаляет sw.js, страница один раз перезагружается сама */
-  if(window.caches)caches.keys().then(k=>k.forEach(x=>{if(x.indexOf('trener')===0&&x!=='trener-v60')caches.delete(x)})).catch(()=>{});
+  if(window.caches)caches.keys().then(k=>k.forEach(x=>{if(x.indexOf('trener')===0&&x!=='trener-v61')caches.delete(x)})).catch(()=>{});
   let had=!!navigator.serviceWorker.controller,rl=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}had=true});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});
@@ -237,7 +237,7 @@ const nmCls=r=>lenCls(r)+(r.st!==undefined?(stCls(r.st)?' '+stCls(r.st):''):(r.e
 const nmMark=r=>{const st=r.st!==undefined?r.st:(r.e?'emerald':r.d?'d'+r.d:'');return st==='emerald'?' ◆':/^d[1-6]$/.test(st)?' '+DON[+st[1]][1]:''}
 function donDraw(){
   const nw=(rData&&rData.news)||[];
-  $('donNews').innerHTML=nw.map(n=>`🎉 <b class="nm don${n.d}">${esc(n.nick)}</b> поддержал(а) проект и стал(а) «${DON[n.d][0]}» ${DON[n.d][1]}`).join('<br>');
+  $('donNews').innerHTML=nw.map(n=>`<b class="nm don${n.d}">${esc(n.nick)}</b> поддержал(а) проект и стал(а) «${DON[n.d][0]}» ${DON[n.d][1]}`).join('<br>');
   $('donNews').style.display=nw.length?'':'none';
   const pend=rData&&rData.pending;$('admCard').style.display=pend?'':'none';
   if(pend)$('admList').innerHTML=pend.length?pend.map(p=>`<div class="dtier"><span class="nm">${esc(p.nick)} · ${p.code}</span><span>${p.amount} ₸ <button class="btn small" data-ok="${p.device}" data-a="${p.amount}">✓</button> <button class="btn small" data-no="${p.device}">✕</button></span></div>`).join(''):'<div class="goal">Заявок нет</div>';
@@ -269,7 +269,7 @@ function homeTopDraw(){
   const rows=D.top.filter(r=>r.n>0).slice(0,5);
   const mine=D.top.find(r=>r.me);
   $('homeTopMe').textContent=D.place?'Твоё место: '+D.place+' из '+D.total:'';
-  let html=rows.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.best}%</b></span></div>`).join('');
+  let html=rows.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.place}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.best}%</b></span></div>`).join('');
   if(mine&&mine.n>0&&!rows.some(r=>r.me))html+=`<div class="toprow me"><span class="place">${mine.place}</span><span class="nm${nmCls(mine)}">${esc(mine.nick)}${nmMark(mine)} (ты)</span><span class="c"><b>${mine.best}%</b></span></div>`;
   $('homeTopList').innerHTML=html||'<span class="goal">Пока никого. Пройди тест — и ты первый.</span>';
 }
@@ -292,9 +292,9 @@ function rDraw(fail){
   const ni=$('nickIn');ni.classList.remove('gold','emerald','don1','don2','don3','don4','don5','don6');if(rData&&rData.st&&stCls(rData.st))ni.classList.add(stCls(rData.st));
   styleDraw();
   $('donMe').textContent=rData&&rData.donor?'Твой статус: '+DON[rData.donor][0]+' '+DON[rData.donor][1]:'';
-  if(!D){$('rVer').textContent='Версия 60 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
-  list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.n?(['🥇','🥈','🥉'][r.place-1]||r.place):'·'}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.n?r.best+'%':'—'}</b></span><span class="c">${r.n?r.avg+'%':'—'}</span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
-  $('rVer').textContent='Версия 60 · связь с рейтингом: '+rStat;
+  if(!D){$('rVer').textContent='Версия 61 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
+  list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.n?(r.place):'·'}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.n?r.best+'%':'—'}</b></span><span class="c">${r.n?r.avg+'%':'—'}</span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
+  $('rVer').textContent='Версия 61 · связь с рейтингом: '+rStat;
   list.insertAdjacentHTML('beforeend',`<div class="goal" style="margin-top:6px">Место — по лучшему результату, при равенстве — по среднему.</div>`+(fail?'<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>':''));
 }
 function rDrawMar(fail){
@@ -304,9 +304,9 @@ function rDrawMar(fail){
   $('mmPlace').textContent=D&&D.place?D.place+' из '+D.total:'—';
   $('mmKnow').textContent=me?me.pct+'%':'—';$('mmTime').textContent=me?fmtT(me.ms):'—';
   $('mmN').textContent=me?'Полных марафонов: '+me.runs:'В таблицу попадает полный марафон по всем вопросам предмета (все вопросы, ответив на каждый).';
-  $('rVer').textContent='Версия 60 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 61 · связь с рейтингом: '+rStat;
   if(!D){list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
-  list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Верно</span><span class="c">Время</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${['🥇','🥈','🥉'][r.place-1]||r.place}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.pct}%</b></span><span class="c">${fmtT(r.ms)}</span></div>`).join('')+'<div class="goal" style="margin-top:6px">Место: больше верных ответов, при равенстве быстрее.</div>':'Пока никого. Пройди полный марафон — и ты первый.';
+  list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Верно</span><span class="c">Время</span></div>'+D.top.map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.place}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.pct}%</b></span><span class="c">${fmtT(r.ms)}</span></div>`).join('')+'<div class="goal" style="margin-top:6px">Место: больше верных ответов, при равенстве быстрее.</div>':'Пока никого. Пройди полный марафон — и ты первый.';
 }
 $('nickSave').onclick=async()=>{const b=$('nickSave'),n=$('nickIn').value.trim();await rPost({nick:n,show:$('showIn').checked});const bad=rData&&n&&rData.nick!==n;b.textContent=bad?'Ник занят':'Сохранено ✓';if(bad)$('nickIn').value=rData.nick;setTimeout(()=>{b.textContent='Сохранить'},2000)};
 $('showIn').onchange=()=>rPost({show:$('showIn').checked});
@@ -320,6 +320,6 @@ rSync(); // при заходе: регистрируем устройство �
 setSubject('eng');homeTopDraw();rPost();
 
 ;(function(){const b=document.getElementById('themeBtn'),m=document.getElementById('themeMeta');
-function ap(t){document.documentElement.dataset.theme=t;b.textContent=t==='dark'?'☀️':'🌙';if(m)m.content=t==='dark'?'#15130f':'#1f6f5c'}
+function ap(t){document.documentElement.dataset.theme=t;b.textContent='◐';if(m)m.content=t==='dark'?'#15130f':'#1f6f5c'}
 ap(document.documentElement.dataset.theme||'light');
 b.onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('tr_theme',t)}catch(e){}ap(t)};})();

@@ -192,23 +192,25 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .gr{padding:3px 0;line-height:1.35}.gr.ok{color:var(--e);font-weight:700}.gr.bad{color:var(--bad)}
 .why{margin:0 0 10px;padding:9px 11px;border-radius:10px;background:#fff6dc;color:#5a4300;border:1px solid #ecd48a;line-height:1.4}
 [data-theme=dark] .why{background:#3a3216;color:#f2dc95;border-color:#6b5a24}
+.trl{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.5px;padding:1px 5px;border-radius:4px;background:#1e3a5f;color:#fff;margin-right:4px;vertical-align:1px}
+[data-theme=dark] .trl{background:#b8d4f5;color:#15130f}
 </style>
 </head>
 <body>
 <div class="wrap">
 <div class="install hide" id="inst">
- <div class="it"><span class="ic">📲</span><div><b>Установить как приложение</b><div class="is">Иконка на экране, открывается сразу, работает без интернета</div></div></div>
+ <div class="it"><span class="ic">↓</span><div><b>Установить как приложение</b><div class="is">Иконка на экране, открывается сразу, работает без интернета</div></div></div>
  <button class="ibtn" id="instBtn">Установить</button>
  <button class="ihide" id="instHide">Уже установлено ✕</button>
  <div class="ihelp hide" id="ihelp"></div>
 </div>
 
 <div class="card hide" id="ann" style="background:linear-gradient(120deg,#fff7d6,#ffe9a8);border:1px solid #e6c34a">
- <b>🎉 Новое: цветные ники!</b>
+ <b>Новое: цветные ники</b>
  <p style="margin:6px 0 8px">Хочешь, чтобы твой ник светился и переливался? Выбери цвет и поддержи проект.</p>
  <div class="row" style="gap:8px"><button class="btn small" id="annGo">Посмотреть</button><button class="btn small" id="annX" style="background:#fff;color:#444;border:1px solid #ccc">Закрыть</button></div>
 </div>
-<button id="themeBtn" aria-label="Тема">🌙</button>
+<button id="themeBtn" aria-label="Тема">◐</button>
 <h1><img src="icon.svg" alt="" width="38" height="38" style="vertical-align:middle;border-radius:10px;margin-right:8px;box-shadow:0 2px 8px rgba(0,0,0,.25)">Тренажёр к тесту · <span id="sName">Математика</span></h1>
 <div class="subj" id="subj"><div data-s="eng" class="on">Английский</div><div data-s="ikt">ИКТ</div><div data-s="math">Математика</div><div data-s="phys">Физика</div></div>
 <details style="margin:2px 2px 10px"><summary style="font-size:12px;color:var(--mute);cursor:pointer;list-style:none;opacity:.7">ℹ Правила теста</summary><div class="sub" id="sub" style="margin-top:6px"></div></details>
@@ -233,8 +235,8 @@ input,textarea{-webkit-user-select:text;user-select:text}
   <label class="chk"><input type="checkbox" id="instant" checked> Показывать ответ сразу (тренировка)</label>
   <label class="chk"><input type="checkbox" id="weak" checked> Чаще давать темы, где я ошибаюсь</label>
   <div class="row" style="margin-top:8px"><button class="btn" id="start">Начать тест</button></div>
-  <button class="btn sec" id="fastGo" style="width:100%;margin-top:10px;min-height:54px;font-size:16px">⚡ Быстро выучить — путь к 60%</button>
-  <details class="tricks" style="margin-top:10px"><summary style="font-weight:700;font-size:15px;padding:10px 2px">🎯 Хитрости, если не знаешь ответ</summary>
+  <button class="btn sec" id="fastGo" style="width:100%;margin-top:10px;min-height:54px;font-size:16px">Быстро выучить — путь к 60%</button>
+  <details class="tricks" style="margin-top:10px"><summary style="font-weight:700;font-size:15px;padding:10px 2px">Хитрости, если не знаешь ответ</summary>
    <div class="goal" style="line-height:1.55;font-size:14px;color:var(--ink)">
     <p style="margin:6px 0"><b>Варианты из букв</b> («А и В», «А, Б, Г»): посчитай, какие буквы чаще встречаются во всех вариантах, и выбери вариант с самыми частыми. Не бери «Только …». <i>Угадывает ~37%.</i></p>
     <p style="margin:6px 0"><b>«Как изменится…»</b>: вычеркни «Не изменится». Остаются пары «увеличится / уменьшится» — определи направление физикой. <i>Шанс до 50%.</i></p>
@@ -246,7 +248,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
  </div>
 
  <div class="card" id="homeTop" style="display:none">
-  <div class="row" style="justify-content:space-between;align-items:baseline"><b style="font-size:17px">🏆 Рейтинг</b><span class="goal" id="homeTopMe" style="margin:0"></span></div>
+  <div class="row" style="justify-content:space-between;align-items:baseline"><b style="font-size:17px">Рейтинг</b><span class="goal" id="homeTopMe" style="margin:0"></span></div>
   <div id="homeTopList" style="margin-top:6px"></div>
   <button class="btn sec" id="homeTopGo" style="width:100%;margin-top:10px;min-height:48px">Открыть весь рейтинг →</button>
  </div>
@@ -370,10 +372,10 @@ input,textarea{-webkit-user-select:text;user-select:text}
 </div>
 </div>
 <script src="../session1.js?v=2"></script>
-<script src="eng.js?v=6"></script>
+<script src="eng.js?v=7"></script>
 <script src="math.js?v=1"></script>
 <script src="ikt.js?v=1"></script>
 <script src="phys.js?v=2"></script>
-<script src="app.js?v=60"></script>
+<script src="app.js?v=61"></script>
 </body>
 </html>

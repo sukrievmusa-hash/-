@@ -20,11 +20,11 @@ function gloss(q){
     return row(o,tr,(i===0?"ok ":"")+(tr.startsWith("✗")?"bad":""));
   }).filter(Boolean);
   let h="";
-  if(q.w)h+=`<div class="why">📝 <b>Правило:</b> ${esc(q.w)}</div>`;
-  if(qw.length)h+=`<div class="gh">📖 Слова из вопроса</div>${qw.join("")}`;
-  if(opts.length)h+=`<div class="gh">📖 Варианты и перевод</div>${opts.join("")}`;
+  if(q.w)h+=`<div class="why"><b>Правило:</b> ${esc(q.w)}</div>`;
+  if(qw.length)h+=`<div class="gh">Слова из вопроса</div>${qw.join("")}`;
+  if(opts.length)h+=`<div class="gh">Варианты и перевод</div>${opts.join("")}`;
   const RULE={tense:"Ищи маркер времени: yesterday/ago/last — Past Simple · now/Look!/Listen! — Continuous · ever/never/yet/since/for — Perfect · when + короткое действие — длинное в Past Continuous.",gram:"Вопрос: вопр. слово + do/does/did + подлежащее + глагол. There is — один предмет, there are — много. can + глагол без to.",pron:"who — люди, which — вещи, where — место. some — в утверждении, any — в вопросе и отрицании. many — исчисляемые, much — неисчисляемые.",comp:"Короткое прилагательное: -er / the -est. Длинное: more / the most. good → better → best; bad → worse → worst. Как делает — наречие на -ly."};
-  if(!q.w&&RULE[q.t]&&!opts.length)h+=`<div class="gh">📝 Правило</div><div class="gr">${RULE[q.t]}</div>`;
+  if(!q.w&&RULE[q.t]&&!opts.length)h+=`<div class="gh">Правило</div><div class="gr">${RULE[q.t]}</div>`;
   return h?`<div class="gl">${h}</div>`:"";
 }
 
