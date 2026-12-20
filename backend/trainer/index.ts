@@ -14,6 +14,40 @@ const json = (d: unknown, status = 200) =>
   new Response(JSON.stringify(d), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const cleanNick = (v: unknown) => typeof v === "string" ? v.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 20) : "";
+
+// фильтр ников: только буквы/цифры/пробел и . _ - ( ) '; без смайликов; без мата и непристойностей (рус/каз/англ)
+const LOOK: Record<string, string> = { a: "а", e: "е", o: "о", p: "р", c: "с", x: "х", y: "у", k: "к", m: "м", t: "т", h: "н", b: "в", i: "и", u: "и" };
+const LEET: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "@": "a", "$": "s" };
+const STRONG_RU = ["хуй","хуе","хуя","хуи","хуё","пизд","пезд","ебат","ебан","ебал","ебл","ебуч","ебну","заеб","наеб","уеб","поеб","долбоеб","бляд","блят","блеат","мудак","мудил","мудозв","пидор","пидар","пидр","педик","гандон","гондон","залуп","шлюх","шалав","дроч","говн","дерьм","срак","сраны","трахн","трахат","трахал","сиськ","письк","педофил","нахуй","похуй","отсос","минет","курва","ублюд","выблял","нигер","нигга","гитлер","нацист","сперм","оргазм","порно","секс","вагин","пенис","хуй"];
+const WEAK_RU = new Set(["анал","анус","член","хер","сука","суки","суке","суку","сучка","чмо","жопа","жопу","жопы","еб","ёб","муд","сучара","сучки"]);
+const STRONG_KZ = ["сиктир","сікт","сіқт","сиқт","сикем","сіктір","амына","аміна","амшық","амшык","жезөкше","жезокше","көтен","қотақ","котак","қашақ"];
+const STRONG_EN = ["fuck","fuk","fck","shit","bitch","cunt","dick","cock","pussy","whore","slut","nigg","faggot","rape","porn","nazi","hitler","asshole","penis","vagina","sperm","orgasm","blowjob","handjob","cumshot","anal"];
+const WEAK_EN = new Set(["sex","cum","tits","boob","boobs","ass","gay"]);
+const nonLetters = /[^\p{L}\p{N}]+/gu;
+function badNick(raw: string): "chars" | "words" | null {
+  if (!/^[\p{L}\p{N} ._()\-']+$/u.test(raw) || /\p{Extended_Pictographic}/u.test(raw)) return "chars";
+  const low = raw.toLowerCase();
+  const leet = low.replace(/[01345@$]/g, (c) => LEET[c]);
+  const toCyr = (t: string) => t.replace(/[a-z]/g, (c) => LOOK[c] ?? c).replace(/ё/g, "е").replace(/(.)\1+/g, "$1");
+  const enJoined = leet.replace(nonLetters, "").replace(/(.)\1+/g, "$1");
+  const ruJoined = toCyr(low.replace(nonLetters, ""));
+  const ruJoined2 = toCyr(low.replace(/3/g, "з").replace(/0/g, "о").replace(/[46]/g, "ч").replace(nonLetters, ""));
+  const tokens = low.split(nonLetters).filter(Boolean);
+  // сильные основы ищем в склеенном тексте (обход «х у й», «xуй», «пи3да»)
+  const strongRu = STRONG_RU.filter((w) => !WEAK_RU.has(w)).map((w) => toCyr(w));
+  for (const w of strongRu) if (w.length >= 3 && (ruJoined.includes(w) || ruJoined2.includes(w))) return "words";
+  for (const w of STRONG_KZ) if (ruJoined.includes(toCyr(w))) return "words";
+  for (const w of STRONG_EN) if (enJoined.includes(w) || enJoined.replace(/[^a-z]/g, "").includes(w)) return "words";
+  // короткие основы — только целыми словами/началом слова, чтобы не ловить «Херсон», «канал», «Аскар»
+  for (const t of tokens) {
+    const c = toCyr(t);
+    for (const w of WEAK_RU) { const k = toCyr(w); if (c === k) return "words"; }
+    if (c.startsWith("анальн")) return "words";
+    const e = t.replace(/[01345@$]/g, (ch) => LEET[ch]);
+    if (WEAK_EN.has(e)) return "words";
+  }
+  return null;
+}
 const SUBJECTS = ["eng", "ikt", "math", "phys"];
 // изумрудный ник: владелец «Муса»
 const EMERALD = new Set(["02fbda6a-83c5-4dac-bdf6-fff056b255c7"]);
@@ -46,7 +80,9 @@ async function notifyOwner(id: string, amt: number) {
 async function trainer(b: Record<string, unknown>) {
   const id = String(b.id ?? "");
   if (!UUID.test(id)) return json({ error: "bad id" }, 400);
-  const nick = cleanNick(b.nick);
+  let nick = cleanNick(b.nick);
+  const nickError = nick ? badNick(nick) : null;
+  if (nickError) nick = "";
   const show = typeof b.show === "boolean" ? b.show : null;
   const guest = "Студент " + (1000 + Math.floor(Math.random() * 9000));
   await sql`
@@ -173,7 +209,7 @@ async function trainer(b: Record<string, unknown>) {
     if (place > 30) top.push(row(mine!, place - 1));
     marathon[s] = { top, total: board.length, place, me: mine ? { pct: mine.pct, ms: mine.ms, runs: mine.runs } : null };
   }
-  return json({ owned: ownedOf(id), style: styles.get(id) ?? "auto", st: styleOf(id), news, pending, donor: donors.get(id) ?? 0, emerald: EMERALD.has(id), gold: goldSet.has(id), nick: me?.nick ?? "", show: me?.show_top ?? true, subjects, marathon });
+  return json({ owned: ownedOf(id), style: styles.get(id) ?? "auto", st: styleOf(id), news, pending, donor: donors.get(id) ?? 0, emerald: EMERALD.has(id), gold: goldSet.has(id), nick: me?.nick ?? "", show: me?.show_top ?? true, nickError, subjects, marathon });
 }
 
 Deno.serve(async (req: Request) => {
