@@ -17,7 +17,7 @@ function show(v){['home','quiz','res','rules','study','mar','top','fast'].forEac
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v||(v==='quiz'||v==='res')&&t.dataset.v===((S&&S.marathon)?'mar':'home')));
   if(S&&S.marathon&&!S.done){if(v==='quiz'){if(!S.since)S.since=Date.now()}else marSave()}window.scrollTo(0,0)}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{const v=t.dataset.v;if(S&&!S.done&&!S.marathon&&(v==='home'||v==='mar')){show('quiz');return}if(S&&!S.done&&S.marathon&&(v==='mar')){show('quiz');return} show(v);if(v==='mar')marRender();if(t.dataset.v==='top')topLoad()});
-function renderHist(){const h=store(K('hist'))||[];$('hist').textContent=h.length?h.slice(-5).map(x=>x+'%').join(' · '):'—'}
+function renderHist(){const h=store(K('hist'))||[];$('hist').textContent=h.length?h.slice(-5).map(x=>x+'%').join(' · '):'—';const hb=$('histBox');if(hb)hb.style.display=h.length?'':'none'}
 
 /* ---------- предмет */
 function setSubject(k){
@@ -192,7 +192,7 @@ $('instHide').onclick=hideInst;
 window.addEventListener('appinstalled',hideInst);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   /* всегда свежая версия: проверка обновления при каждом открытии, старые кэши удаляет sw.js, страница один раз перезагружается сама */
-  if(window.caches)caches.keys().then(k=>k.forEach(x=>{if(x.indexOf('trener')===0&&x!=='trener-v67')caches.delete(x)})).catch(()=>{});
+  if(window.caches)caches.keys().then(k=>k.forEach(x=>{if(x.indexOf('trener')===0&&x!=='trener-v68')caches.delete(x)})).catch(()=>{});
   let had=!!navigator.serviceWorker.controller,rl=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}had=true});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});
@@ -292,9 +292,9 @@ function rDraw(fail){
   const ni=$('nickIn');ni.classList.remove('gold','emerald','don1','don2','don3','don4','don5','don6');if(rData&&rData.st&&stCls(rData.st))ni.classList.add(stCls(rData.st));
   styleDraw();
   $('donMe').textContent=rData&&rData.donor?'Твой статус: '+DON[rData.donor][0]+' '+DON[rData.donor][1]:'';
-  if(!D){$('rVer').textContent='Версия 67 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
+  if(!D){$('rVer').textContent='Версия 68 · связь с рейтингом: '+rStat;list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Лучший</span><span class="c">Средний</span></div>'+rVis(D.top,'s'+s).map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.n?(r.place):'·'}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.n?r.best+'%':'—'}</b></span><span class="c cw">${r.n?r.avg+'%<small> ·'+r.n+'</small>':'—'}</span></div>`).join(''):'Пока никого. Пройди тест — и ты первый.';
-  $('rVer').textContent='Версия 67 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 68 · связь с рейтингом: '+rStat;
   list.insertAdjacentHTML('beforeend',rMore(D.top,'s'+s)+`<div class="goal" style="margin-top:6px">Место — по лучшему результату, при равенстве — по среднему. Цифра после среднего — сколько тестов пройдено.</div>`+(fail?'<div class="goal">Нет связи: показан последний сохранённый рейтинг.</div>':''));
 }
 const rLim={};
@@ -307,7 +307,7 @@ function rDrawMar(fail){
   $('mmPlace').textContent=D&&D.place?D.place+' из '+D.total:'—';
   $('mmKnow').textContent=me?me.pct+'%':'—';$('mmTime').textContent=me?fmtT(me.ms):'—';
   $('mmN').textContent=me?'Полных марафонов: '+me.runs:'В таблицу попадает полный марафон по всем вопросам предмета (все вопросы, ответив на каждый).';
-  $('rVer').textContent='Версия 67 · связь с рейтингом: '+rStat;
+  $('rVer').textContent='Версия 68 · связь с рейтингом: '+rStat;
   if(!D){list.textContent=fail?'Не получилось загрузить рейтинг. Проверь интернет.':'Загружаю…';return}
   list.innerHTML=D.top.length?'<div class="toprow hd"><span class="place"></span><span class="nm">Имя</span><span class="c">Верно</span><span class="c">Время</span></div>'+rVis(D.top,'m'+s).map(r=>`<div class="toprow${r.me?' me':''}"><span class="place">${r.place}</span><span class="nm${nmCls(r)}">${esc(r.nick)}${nmMark(r)}${r.me?' (ты)':''}</span><span class="c"><b>${r.pct}%</b></span><span class="c cw">${fmtT(r.ms)}<small> ·${r.runs}</small></span></div>`).join('')+'<div class="goal" style="margin-top:6px">Место: больше верных ответов, при равенстве быстрее. Цифра после времени — сколько марафонов пройдено.</div>'+rMore(D.top,'m'+s):'Пока никого. Пройди полный марафон — и ты первый.';
 }
