@@ -184,7 +184,7 @@ async function trainer(b: Record<string, unknown>) {
     const row = (r: typeof rows[number], i: number) => r.n > 0
       ? { place: i + 1, nick: r.nick, best: r.best, avg: Math.round(r.sum / r.n), n: r.n, me: r.device_id === id, g: goldSet.has(r.device_id), e: EMERALD.has(r.device_id), d: donors.get(r.device_id) ?? 0, st: styleOf(r.device_id) }
       : { place: 0, nick: r.nick, best: null, avg: null, n: 0, me: r.device_id === id, g: goldSet.has(r.device_id), e: EMERALD.has(r.device_id), d: donors.get(r.device_id) ?? 0, st: styleOf(r.device_id) };
-    const top = board.slice(0, 30).map(row);
+    const top = board.slice(0, 200).map(row);
     const mine = rows.find((r) => r.device_id === id);
     const place = mine && mine.show_top && mine.n > 0 ? done.findIndex((r) => r.device_id === id) + 1 : 0;
     if (mine && mine.show_top && !top.some((r) => r.me)) top.push(row(mine, place ? place - 1 : 0));
@@ -203,10 +203,10 @@ async function trainer(b: Record<string, unknown>) {
       order by x.pct desc, x.ms asc, t.created_at`;
     const board = rows.filter((r) => r.show_top);
     const row = (r: typeof rows[number], i: number) => ({ place: i + 1, nick: r.nick, pct: r.pct, ms: r.ms, runs: r.runs, me: r.device_id === id, g: goldSet.has(r.device_id), e: EMERALD.has(r.device_id), d: donors.get(r.device_id) ?? 0, st: styleOf(r.device_id) });
-    const top = board.slice(0, 30).map(row);
+    const top = board.slice(0, 200).map(row);
     const mine = rows.find((r) => r.device_id === id);
     const place = mine && mine.show_top ? board.findIndex((r) => r.device_id === id) + 1 : 0;
-    if (place > 30) top.push(row(mine!, place - 1));
+    if (place > 200) top.push(row(mine!, place - 1));
     marathon[s] = { top, total: board.length, place, me: mine ? { pct: mine.pct, ms: mine.ms, runs: mine.runs } : null };
   }
   return json({ owned: ownedOf(id), style: styles.get(id) ?? "auto", st: styleOf(id), news, pending, donor: donors.get(id) ?? 0, emerald: EMERALD.has(id), gold: goldSet.has(id), nick: me?.nick ?? "", show: me?.show_top ?? true, nickError, subjects, marathon });
