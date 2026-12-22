@@ -270,6 +270,25 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .ok-d summary{cursor:pointer;font-weight:600;font-size:14px;line-height:1.35}
 .ok-d em{display:inline-block;width:8px;height:8px;border-radius:9px;margin-right:6px}
 em.g0{background:var(--bad)}em.g1{background:var(--warn)}em.g2{background:var(--acc)}
+
+/* АИСУ: карточки */
+.ok-lv{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin-top:8px;padding:8px 12px;font:inherit;font-weight:700;font-size:15px;text-align:left;border:1.5px solid var(--line);border-left-width:6px;border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer}
+.ok-lv.e{border-left-color:var(--e)}.ok-lv.m{border-left-color:var(--m)}.ok-lv.h{border-left-color:var(--h)}
+.ok-lv span{width:80px}.ok-lv>i{flex:1;height:7px;border-radius:9px;background:var(--line);overflow:hidden}.ok-lv>i i{display:block;height:100%;background:var(--acc)}.ok-lv b{font-size:13px;min-width:46px;text-align:right}
+.ok-top{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--mute)}
+.ok-o{display:flex;gap:10px;align-items:flex-start;width:100%;margin-bottom:8px;padding:12px;font:inherit;font-size:15px;line-height:1.4;text-align:left;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer}
+.ok-o em{font-style:normal;font-weight:800;color:var(--mute)}.ok-o span{flex:1}
+.ok-o.yes{border:2px solid var(--e);background:#e3f3e8}.ok-o.no{border:2px solid var(--bad);background:#fbe4df}.ok-o.off{opacity:.55}
+[data-theme=dark] .ok-o{background:#29251e;border-color:#565043}
+[data-theme=dark] .ok-o.yes{background:#1c3626;border-color:var(--e)}[data-theme=dark] .ok-o.no{background:#3b201b;border-color:var(--bad)}
+.ok-v{font-weight:800;margin:4px 0 10px}.ok-v.y{color:var(--e)}.ok-v.n{color:var(--bad)}
+/* тёмный фон: контраст */
+[data-theme=dark] #dirs div.on{background:#ece6da;color:#15130f}
+[data-theme=dark] #okai .goal,[data-theme=dark] .ok-back,[data-theme=dark] .ok-ai,[data-theme=dark] .ok-top,[data-theme=dark] .ok-o em,[data-theme=dark] .ok-chips span{color:#c9c0b1}
+[data-theme=dark] .ok-ai,[data-theme=dark] .ok-chips span,[data-theme=dark] #okT,[data-theme=dark] #okF,[data-theme=dark] .ok-d,[data-theme=dark] .ok-lv,[data-theme=dark] .ok-steps span{border-color:#565043}
+[data-theme=dark] .ok-steps span.on{border-color:var(--ink)}
+[data-theme=dark] .ok-lv.e{border-left-color:var(--e)}[data-theme=dark] .ok-lv.m{border-left-color:var(--m)}[data-theme=dark] .ok-lv.h{border-left-color:var(--h)}
+[data-theme=dark] .ok-bar,[data-theme=dark] .ok-lv>i{background:#4a443a}
 </style>
 </head>
 <body>
@@ -449,7 +468,7 @@ em.g0{background:var(--bad)}em.g1{background:var(--warn)}em.g2{background:var(--
 <script src="math.js?v=1"></script>
 <script src="ikt.js?v=1"></script>
 <script src="phys.js?v=2"></script>
-<script src="okai.js?v=1"></script>
-<script src="app.js?v=70"></script>
+<script src="okai.js?v=2"></script>
+<script src="app.js?v=71"></script>
 </body>
 </html>
