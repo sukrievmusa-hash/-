@@ -234,6 +234,42 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .cats div{font-size:12.5px;padding:7px 5px}
 #dirs div{flex:1 1 40%;text-align:center;padding:9px 6px;font-size:13px;font-weight:700;border-radius:9px;color:var(--mute)}
 #dirs div.on{background:var(--ink);color:#fff}
+
+/* ОКАИ: билет */
+#okai.hide{display:none}
+#okai .card{margin-bottom:10px}
+.ok-t{font-size:17px}
+.ok-bar{display:flex;height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin:12px 0 4px}
+.ok-bar i{display:block}.ok-bar .a{background:var(--acc)}.ok-bar .b{background:var(--warn)}
+.ok-steps{display:flex;gap:6px;margin-bottom:12px}
+.ok-steps span{flex:1;text-align:center;font-size:12px;font-weight:700;padding:6px 2px;border-radius:8px;border:1px solid var(--line);color:var(--mute);border-bottom-width:3px}
+.ok-steps span.on{color:var(--ink);border-color:var(--ink)}
+.ok-steps .g0{border-bottom-color:var(--bad)}.ok-steps .g1{border-bottom-color:var(--warn)}.ok-steps .g2{border-bottom-color:var(--acc)}
+.ok-q{font-size:17px;font-weight:700;line-height:1.35;margin-bottom:10px}
+#okT,#okF{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);resize:vertical}
+#okF{margin-bottom:8px}
+.ok-ans{margin:12px 0 8px;padding:10px 12px;border-left:3px solid var(--acc);background:var(--acc2);border-radius:0 10px 10px 0;line-height:1.5;font-size:14.5px}
+.ok-ans p{margin:4px 0}.ok-ans ul{margin:4px 0;padding-left:18px}
+.ok-ans pre{margin:6px 0;overflow-x:auto;font:11px/1.35 ui-monospace,Menlo,Consolas,monospace}
+[data-theme=dark] .ok-ans{background:#1d2a25}
+.ok-chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.ok-chips span{font-size:12px;padding:3px 8px;border-radius:99px;border:1px dashed var(--line);color:var(--mute)}
+.ok-chips span.y{border:1px solid var(--acc);color:var(--acc);font-weight:700}
+.ok-lbl{font-size:13px;font-weight:700;margin:10px 0 6px}
+.ok-gr{display:flex;gap:6px}
+.ok-gr button{flex:1;min-height:48px;font:inherit;font-weight:700;font-size:14px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ok-gr button:nth-child(1){border-color:var(--bad);color:var(--bad)}.ok-gr button:nth-child(2){border-color:var(--warn);color:var(--warn)}.ok-gr button:nth-child(3){border-color:var(--acc);color:var(--acc)}
+.ok-gr button.sug{box-shadow:0 0 0 2px currentColor}
+.ok-ai,.ok-back{display:block;width:100%;margin-top:10px;padding:10px;font:inherit;font-size:13px;font-weight:600;border:1px dashed var(--line);border-radius:10px;background:none;color:var(--mute);cursor:pointer}
+.ok-back{border:0;text-align:left;margin:0 0 8px;padding:6px 2px}
+.ok-big{font-size:44px;font-weight:800;margin:2px 0 8px}
+.ok-row{padding:8px 0 8px 10px;border-left:4px solid var(--line);margin-bottom:8px;font-size:14px}
+.ok-row span{font-size:11px;color:var(--mute);font-weight:700}.ok-row b{font-size:12.5px}
+.ok-row.g0{border-color:var(--bad)}.ok-row.g1{border-color:var(--warn)}.ok-row.g2{border-color:var(--acc)}
+.ok-d{border:1px solid var(--line);border-radius:10px;background:var(--card);margin-bottom:6px;padding:10px 12px}
+.ok-d summary{cursor:pointer;font-weight:600;font-size:14px;line-height:1.35}
+.ok-d em{display:inline-block;width:8px;height:8px;border-radius:9px;margin-right:6px}
+em.g0{background:var(--bad)}em.g1{background:var(--warn)}em.g2{background:var(--acc)}
 </style>
 </head>
 <body>
@@ -256,6 +292,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 <div class="subj" id="subj"><div data-s="eng" class="on">Английский</div><div data-s="ikt">ИКТ</div><div data-s="math">Математика</div><div data-s="phys">Физика</div></div>
 <details hidden style="display:none;margin:2px 2px 10px"><summary style="font-size:12px;color:var(--mute);cursor:pointer;list-style:none;opacity:.7">ℹ Правила теста</summary><div class="sub" id="sub" style="margin-top:6px"></div></details>
 
+<div id="okai" class="hide"></div>
 <div class="card hide" id="noBank"><b>Физика — скоро</b><p class="goal" style="margin-bottom:0">Вопросов по физике пока нет. Как только будет файл преподавателя, здесь появится такой же тренажёр: тест на 20 вопросов, зубрёжка, шпаргалки по темам и все вопросы.</p></div>
 
 <div id="main">
@@ -412,6 +449,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 <script src="math.js?v=1"></script>
 <script src="ikt.js?v=1"></script>
 <script src="phys.js?v=2"></script>
-<script src="app.js?v=69"></script>
+<script src="okai.js?v=1"></script>
+<script src="app.js?v=70"></script>
 </body>
 </html>
