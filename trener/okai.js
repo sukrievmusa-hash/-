@@ -19,11 +19,33 @@ function answer(n){if(C.pick!=null)return;C.pick=n;const i=C.q[0],ok=C.o[n]===0;
 function step(){const i=C.q.shift();if(C.o[C.pick]!==0)C.q.splice(Math.min(4,C.q.length),0,i);else C.done++;next()}
 function cardsMenu(){return '<div class="card"><b class="ok-t">1. Запомни: карточки с вариантами</b><p class="goal">Выбираешь ответ из четырёх. Ошибся — карточка вернётся.</p>'+[1,2,3].map(l=>{const ids=byLv(l),n=ids.filter(i=>K[key(i)]).length;
   return '<button class="ok-lv '+LV[l][1]+'" data-c="'+l+'"><span>'+LV[l][0]+'</span><i><i style="width:'+100*n/ids.length+'%"></i></i><b>'+n+'/'+ids.length+'</b></button>'}).join('')+'</div>'}
+/* вспомни и напиши: прочитал, спрятал, написал по памяти, сравнил */
+let R=null;
+const loadR=()=>{try{return JSON.parse(localStorage.getItem('tr_okai_r'))||{}}catch(e){return{}}};
+let RM=loadR();
+const STOP=new Set('это как для при или его их все что так чтобы также если уже еще над под без между через после перед быть есть может они она оно тот эта эти того этом которые который которая которое'.split(' '));
+const WRD=/[A-Za-zА-Яа-яЁё0-9]+/g;
+function stem(w){w=norm(w);if(/^\d+$/.test(w))return w;if(w.length<3&&!/^[a-z]{2}$/.test(w))return'';if(STOP.has(w))return'';return w.length<=3?w:w.slice(0,Math.min(5,w.length-1))}
+const stems=s=>new Set((s.match(WRD)||[]).map(stem).filter(Boolean));
+function mark(t,set,yes,no){let h='',p=0;t.replace(WRD,(w,o)=>{const s=stem(w),c=!s?'':set.has(s)?yes:no;h+=esc(t.slice(p,o))+(c?'<mark class="'+c+'">'+w+'</mark>':w);p=o+w.length});return h+esc(t.slice(p))}
+function recall(l){const ids=byLv(l),min=Math.min(...ids.map(i=>RM[key(i)]??-1));let pool=ids.filter(i=>(RM[key(i)]??-1)===min);if(R&&pool.length>1)pool=pool.filter(i=>i!==R.i);R={l,i:pool[Math.random()*pool.length|0],st:'read',text:''};V='recall';draw()}
+function check(){const q=Q[R.i],a=stems(q[2]),b=stems(R.text);let n=0;a.forEach(s=>{if(b.has(s))n++});R.p=Math.round(n/a.size*100);R.st='res';RM[key(R.i)]=Math.max(R.p,RM[key(R.i)]??0);try{localStorage.setItem('tr_okai_r',JSON.stringify(RM))}catch(e){}draw()}
+function recallMenu(){return '<div class="card"><b class="ok-t">3. Вспомни и напиши</b><p class="goal">Читаешь ответ, прячешь и пишешь всё, что запомнил. Потом видно, что совпало и что пропустил.</p>'+[1,2,3].map(l=>{const ids=byLv(l),n=ids.filter(i=>(RM[key(i)]??0)>=60).length;
+  return '<button class="ok-lv '+LV[l][1]+'" data-r="'+l+'"><span>'+LV[l][0]+'</span><i><i style="width:'+100*n/ids.length+'%"></i></i><b>'+n+'/'+ids.length+'</b></button>'}).join('')+'</div>'}
+function recallView(){const q=Q[R.i];let h='<button class="ok-back" data-a="home">← Назад</button><div class="card"><div class="ok-top"><span>'+LV[R.l][0]+' уровень</span><span>'+{read:'Шаг 1: заучи',write:'Шаг 2: напиши',res:'Шаг 3: сравни'}[R.st]+'</span></div><div class="ok-q">'+esc(q[1])+'</div>';
+  if(R.st==='read')h+='<div class="ok-ans">'+fmt(q[2])+'</div><button class="btn" data-a="rwrite" style="width:100%">Запомнил, писать</button>';
+  else if(R.st==='write')h+='<textarea id="okR" rows="10" placeholder="Пиши всё, что запомнил. Своими словами, в любом порядке.">'+esc(R.text)+'</textarea><button class="btn" data-a="rcheck" style="width:100%;margin-top:10px">Сравнить</button><button class="ok-ai" data-a="rread">Подсмотреть ещё раз</button>';
+  else{const a=stems(q[2]),b=stems(R.text);
+    h+='<div class="ok-big">'+R.p+'%</div><div class="goal">слов эталона вспомнил. '+(R.p>=60?'Засчитано.':'Зачёт от 60%.')+'</div>'+
+      '<div class="ok-lbl">Эталон: <mark class="y">вспомнил</mark> <mark class="n">пропустил</mark></div><div class="ok-ans">'+fmt(q[2],t=>mark(t,b,'y','n'))+'</div>'+
+      '<div class="ok-lbl">Твой текст: <mark class="y">совпало</mark> <mark class="x">нет в эталоне</mark></div><div class="ok-mine">'+(R.text.trim()?mark(R.text,a,'y','x'):'Пусто')+'</div>'+
+      '<p class="goal">Сравниваются слова, не смысл. Другими словами тоже может быть верно.</p><button class="btn" data-a="ragain" style="width:100%">Ещё раз этот вопрос</button><button class="btn sec" data-r="'+R.l+'" style="width:100%;margin-top:10px">Следующий вопрос</button>'}
+  return h+'</div>'}
 const save=()=>{try{localStorage.setItem('tr_okai',JSON.stringify(M))}catch(e){}};
 const key=i=>Q[i][1];
-function fmt(a){let h='',pre=[],ul=[];
-  const fp=()=>{if(pre.length){h+='<pre>'+esc(pre.join('\n'))+'</pre>';pre=[]}},fu=()=>{if(ul.length){h+='<ul>'+ul.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';ul=[]}};
-  a.split('\n').forEach(l=>{if(l[0]==='>'){fu();pre.push(l.slice(2))}else if(l.startsWith('- ')){fp();ul.push(l.slice(2))}else{fp();fu();h+='<p>'+esc(l)+'</p>'}});fp();fu();return h}
+function fmt(a,f=esc){let h='',pre=[],ul=[];
+  const fp=()=>{if(pre.length){h+='<pre>'+f(pre.join('\n'))+'</pre>';pre=[]}},fu=()=>{if(ul.length){h+='<ul>'+ul.map(x=>'<li>'+f(x)+'</li>').join('')+'</ul>';ul=[]}};
+  a.split('\n').forEach(l=>{if(l[0]==='>'){fu();pre.push(l.slice(2))}else if(l.startsWith('- ')){fp();ul.push(l.slice(2))}else{fp();fu();h+='<p>'+f(l)+'</p>'}});fp();fu();return h}
 const norm=s=>s.toLowerCase().replace(/ё/g,'е');
 function hits(i,text){const t=norm(text);return Q[i][3].map(k=>{const alt=k.split('|');return{w:alt[0],ok:alt.some(a=>t.includes(norm(a)))}})}
 /* подбор: сначала незнакомые, потом «частично», потом знакомые */
@@ -35,7 +57,8 @@ function head(){const all=Q.length,k=Q.filter(q=>M[q[1]]===2).length,p=Q.filter(
   return '<div class="ok-bar"><i class="a" style="width:'+100*k/all+'%"></i><i class="b" style="width:'+100*p/all+'%"></i></div><div class="goal">Знаю '+k+' из '+all+(p?' · частично '+p:'')+'</div>'}
 function draw(){const el=G('okai');if(!el)return;let h='';
   if(V==='home'){h=cardsMenu()+'<div class="card"><b class="ok-t">2. Экзамен: вытянуть билет</b><p class="goal">3 вопроса: лёгкий, средний, тяжёлый. Отвечаешь своими словами, сравниваешь и ставишь себе оценку.</p>'+head()+
-    '<button class="btn" data-a="new" style="width:100%;margin-top:12px">Вытянуть билет</button><button class="btn sec" data-a="all" style="width:100%;margin-top:10px">Все вопросы и ответы</button><p class="goal" style="margin-bottom:0">Ответы составлены для подготовки. Сверяй с лекциями преподавателя.</p></div>'}
+    '<button class="btn" data-a="new" style="width:100%;margin-top:12px">Вытянуть билет</button><button class="btn sec" data-a="all" style="width:100%;margin-top:10px">Все вопросы и ответы</button><p class="goal" style="margin-bottom:0">Ответы составлены для подготовки. Сверяй с лекциями преподавателя.</p></div>'+recallMenu()}
+  else if(V==='recall')h=recallView()
   else if(V==='card'){const i=C.q[0],q=Q[i],done=C.pick!=null,right=done&&C.o[C.pick]===0;
     h='<button class="ok-back" data-a="home">← Назад</button><div class="card"><div class="ok-top"><span>'+LV[C.l][0]+' уровень</span><span>'+C.done+' из '+C.total+'</span></div><div class="ok-bar"><i class="a" style="width:'+100*C.done/C.total+'%"></i></div><div class="ok-q">'+esc(q[1])+'</div>'+
       C.o.map((v,n)=>{const st=!done?'':v===0?' yes':n===C.pick?' no':' off';return '<button class="ok-o'+st+'" data-o="'+n+'"><em>'+'АБВГ'[n]+'</em><span>'+esc(q[4][v])+'</span>'+(st===' yes'?'<b>✓</b>':st===' no'?'<b>✕</b>':'')+'</button>'}).join('')+
@@ -59,10 +82,12 @@ function draw(){const el=G('okai');if(!el)return;let h='';
 function list(){const f=norm(find);const ids=Q.map((q,i)=>i).filter(i=>f?norm(Q[i][1]).includes(f):Q[i][0]===lvl);
   return ids.map((i,n)=>'<details class="ok-d"><summary>'+(M[key(i)]!=null?'<em class="g'+M[key(i)]+'"></em>':'')+(n+1)+'. '+esc(Q[i][1])+'</summary><div class="ok-ans">'+fmt(Q[i][2])+'</div></details>').join('')||'<div class="goal">Ничего не найдено</div>'}
 function init(){const el=G('okai');if(!el)return;
-  el.addEventListener('input',e=>{if(e.target.id==='okT')T.text[T.n]=e.target.value;if(e.target.id==='okF'){find=e.target.value;G('okList').innerHTML=list()}});
+  el.addEventListener('input',e=>{if(e.target.id==='okR')R.text=e.target.value;if(e.target.id==='okT')T.text[T.n]=e.target.value;if(e.target.id==='okF'){find=e.target.value;G('okList').innerHTML=list()}});
   el.addEventListener('click',async e=>{const l=e.target.closest('[data-l]');if(l){lvl=+l.dataset.l;find='';draw();return}
     const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
     if(b.dataset.c){cards(+b.dataset.c);el.scrollIntoView({block:'start'});return}
+    if(b.dataset.r){recall(+b.dataset.r);el.scrollIntoView({block:'start'});return}
+    if(a==='rwrite'||a==='rread'||a==='ragain'||a==='rcheck'){if(a==='rcheck')check();else{if(a==='ragain')R.text='';R.st=a==='rread'||a==='ragain'?'read':'write';draw()}el.scrollIntoView({block:'start'});return}
     if(b.dataset.o!=null){answer(+b.dataset.o);return}
     if(a==='next'){step();el.scrollIntoView({block:'start'});return}
     if(b.dataset.g!=null){const g=+b.dataset.g;T.grade[T.n]=g;M[key(T.ids[T.n])]=g;save();if(T.n<2){T.n++;T.shown=false}else V='res';draw();el.scrollIntoView({block:'start'});return}
